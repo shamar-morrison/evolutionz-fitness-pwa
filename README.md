@@ -1,5 +1,7 @@
 # evolutionz-fitness-pwa
 
+[![Supabase backup](https://github.com/shamar-morrison/evolutionz-backups/actions/workflows/backup.yml/badge.svg)](https://github.com/shamar-morrison/evolutionz-backups/actions/workflows/backup.yml)
+
 ## Getting Started
 
 First, run the development server:
