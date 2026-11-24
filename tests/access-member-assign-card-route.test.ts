@@ -405,6 +405,78 @@ function createAssignCardAdminClient({
   }
 }
 
+const PLACEHOLDER_HOLDER_DETAIL_BASE = {
+  id: 'member-1',
+  employee_no: '000611',
+  name: 'Jane Doe',
+  type: 'General',
+  status: 'Active',
+  gender: null,
+  email: null,
+  phone: null,
+  remark: null,
+  photo_url: null,
+  begin_time: '2026-03-30T00:00:00Z',
+  end_time: '2026-07-15T23:59:59Z',
+  updated_at: '2026-04-01T05:00:00Z',
+}
+
+async function runPlaceholderHolderNameCase(holderName: string) {
+  vi.useFakeTimers()
+  vi.setSystemTime(FIXED_NOW)
+
+  const { client, insertedJobs } = createAssignCardAdminClient({
+    detailRows: [
+      { ...PLACEHOLDER_HOLDER_DETAIL_BASE, card_no: null },
+      { ...PLACEHOLDER_HOLDER_DETAIL_BASE, card_no: '0102857149' },
+    ],
+    pollResults: [
+      createDoneJobResult({
+        CardInfoSearch: {
+          CardInfo: [
+            {
+              cardNo: '0102857149',
+              employeeNo: '136',
+            },
+          ],
+        },
+      }),
+      createDoneJobResult({
+        UserInfoSearch: {
+          UserInfo: [
+            {
+              employeeNo: '136',
+              name: holderName,
+            },
+          ],
+        },
+      }),
+      createDoneJobResult(),
+      createDoneJobResult(),
+    ],
+  })
+  getSupabaseAdminClientMock.mockReturnValue(client)
+
+  const responsePromise = POST(
+    new Request('http://localhost/api/access/members/member-1/assign-card', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(validAssignCardRequestBody),
+    }),
+    {
+      params: Promise.resolve({ id: 'member-1' }),
+    },
+  )
+
+  await vi.advanceTimersByTimeAsync(2_000)
+
+  const response = await responsePromise
+
+  return { response, insertedJobs }
+}
+
 describe('POST /api/access/members/[id]/assign-card', () => {
   afterEach(() => {
     vi.useRealTimers()
@@ -1114,6 +1186,197 @@ describe('POST /api/access/members/[id]/assign-card', () => {
         status: 'Active',
         id: 'member-1',
         employee_no: '000611',
+      },
+    ])
+  })
+
+  it.each(['S28', 'S28 UNASSIGNED', 'S28 unassigned'])(
+    'accepts placeholder holder name %s',
+    async (holderName) => {
+      const { response, insertedJobs } = await runPlaceholderHolderNameCase(holderName)
+
+      expect(response.status).toBe(200)
+      expect(insertedJobs).toEqual([
+        {
+          type: 'get_card',
+          payload: {
+            cardNo: '0102857149',
+          },
+        },
+        {
+          type: 'get_user',
+          payload: {
+            employeeNo: '136',
+          },
+        },
+        {
+          type: 'revoke_card',
+          payload: {
+            employeeNo: '136',
+            cardNo: '0102857149',
+          },
+        },
+        {
+          type: 'add_card',
+          payload: {
+            employeeNo: '000611',
+            cardNo: '0102857149',
+          },
+        },
+      ])
+    },
+  )
+
+  it.each(['S28 Rolando Foster', 'Member S28'])(
+    'rejects non-placeholder holder name %s',
+    async (holderName) => {
+      const { response, insertedJobs } = await runPlaceholderHolderNameCase(holderName)
+
+      expect(response.status).toBe(400)
+      expect(insertedJobs).toEqual([
+        {
+          type: 'get_card',
+          payload: {
+            cardNo: '0102857149',
+          },
+        },
+        {
+          type: 'get_user',
+          payload: {
+            employeeNo: '136',
+          },
+        },
+      ])
+      await expect(response.json()).resolves.toEqual({
+        ok: false,
+        error: `Card 0102857149 is assigned on the Hik device to employee 136 (${holderName}). Only placeholder-held cards can be reassigned automatically.`,
+      })
+    },
+  )
+
+  it('rejects an empty holder name', async () => {
+    const { response, insertedJobs } = await runPlaceholderHolderNameCase('')
+
+    expect(response.status).toBe(400)
+    expect(insertedJobs).toEqual([
+      {
+        type: 'get_card',
+        payload: {
+          cardNo: '0102857149',
+        },
+      },
+      {
+        type: 'get_user',
+        payload: {
+          employeeNo: '136',
+        },
+      },
+    ])
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error:
+        'Card 0102857149 is assigned on the Hik device to employee 136, but that device user could not be confirmed as a placeholder slot.',
+    })
+  })
+
+  it('runs the placeholder name check when a padded holder employeeNo differs from the member employeeNo', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXED_NOW)
+
+    const detailRows = [
+      {
+        ...PLACEHOLDER_HOLDER_DETAIL_BASE,
+        employee_no: '806',
+        name: 'S28 Jane Doe',
+        card_no: null,
+      },
+      {
+        ...PLACEHOLDER_HOLDER_DETAIL_BASE,
+        employee_no: '806',
+        name: 'S28 Jane Doe',
+        card_no: '0102857149',
+      },
+    ]
+    const { client, insertedJobs, rpcCalls } = createAssignCardAdminClient({
+      detailRows,
+      pollResults: [
+        createDoneJobResult({
+          CardInfoSearch: {
+            CardInfo: [
+              {
+                cardNo: '0102857149',
+                employeeNo: '00000806',
+              },
+            ],
+          },
+        }),
+        createDoneJobResult({
+          UserInfoSearch: {
+            UserInfo: [
+              {
+                employeeNo: '00000806',
+                name: 'S28 UNASSIGNED',
+              },
+            ],
+          },
+        }),
+        createDoneJobResult(),
+        createDoneJobResult(),
+      ],
+    })
+    getSupabaseAdminClientMock.mockReturnValue(client)
+
+    const responsePromise = POST(
+      new Request('http://localhost/api/access/members/member-1/assign-card', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(validAssignCardRequestBody),
+      }),
+      {
+        params: Promise.resolve({ id: 'member-1' }),
+      },
+    )
+
+    await vi.advanceTimersByTimeAsync(2_000)
+
+    const response = await responsePromise
+
+    expect(response.status).toBe(200)
+    expect(insertedJobs).toEqual([
+      {
+        type: 'get_card',
+        payload: {
+          cardNo: '0102857149',
+        },
+      },
+      {
+        type: 'get_user',
+        payload: {
+          employeeNo: '00000806',
+        },
+      },
+      {
+        type: 'revoke_card',
+        payload: {
+          employeeNo: '00000806',
+          cardNo: '0102857149',
+        },
+      },
+      {
+        type: 'add_card',
+        payload: {
+          employeeNo: '806',
+          cardNo: '0102857149',
+        },
+      },
+    ])
+    expect(rpcCalls).toEqual([
+      {
+        p_member_id: 'member-1',
+        p_employee_no: '806',
+        p_card_no: '0102857149',
       },
     ])
   })

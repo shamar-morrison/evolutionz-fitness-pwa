@@ -12,6 +12,16 @@ import type {
 const memberGenderValues = ['Male', 'Female'] as const
 export const DEFAULT_PLACEHOLDER_SLOT_PATTERN = '^[A-Z]\\d{1,2}$'
 const placeholderSlotNamePattern = new RegExp(DEFAULT_PLACEHOLDER_SLOT_PATTERN)
+const placeholderHolderNamePattern = new RegExp(
+  '^[A-Z]\\d{1,2}(?:\\s+[Uu][Nn][Aa][Ss][Ss][Ii][Gg][Nn][Ee][Dd])?$',
+)
+
+export function isPlaceholderHolderName(value: string | null | undefined) {
+  const normalizedValue = typeof value === 'string' ? value.trim() : ''
+
+  return normalizedValue ? placeholderHolderNamePattern.test(normalizedValue) : false
+}
+
 export const DEFAULT_RESET_SLOT_END_TIME = '2037-12-31T23:59:59'
 export const MAX_SHORT_EMPLOYEE_NO = 999_999_999
 

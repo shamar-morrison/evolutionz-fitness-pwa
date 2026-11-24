@@ -8,11 +8,11 @@ import {
 import { parseLocalDateTime } from '@/lib/member-access-time'
 import { buildHikMemberName } from '@/lib/member-name'
 import {
-  DEFAULT_PLACEHOLDER_SLOT_PATTERN,
   buildAddCardPayload,
   buildAddUserPayloadWithAccessWindow,
   generateEmployeeNo,
   getNextShortEmployeeNo,
+  isPlaceholderHolderName,
 } from '@/lib/member-job'
 import { resolveMembershipLifecycleStatus } from '@/lib/member-status'
 import {
@@ -39,7 +39,6 @@ const assignMemberCardRequestSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'End time must be valid.'),
 })
 
-const defaultPlaceholderSlotPattern = new RegExp(DEFAULT_PLACEHOLDER_SLOT_PATTERN)
 const CREATE_USER_TIMEOUT_ERROR = 'Create member request timed out after 10 seconds.'
 const GET_CARD_TIMEOUT_ERROR = 'Check card request timed out after 10 seconds.'
 const GET_USER_TIMEOUT_ERROR = 'Get user request timed out after 10 seconds.'
@@ -598,7 +597,7 @@ export async function POST(
         )
       }
 
-      if (!defaultPlaceholderSlotPattern.test(holderName)) {
+      if (!isPlaceholderHolderName(holderName)) {
         return createErrorResponse(
           `Card ${input.cardNo} is assigned on the Hik device to employee ${existingCardEmployeeNo} (${holderName}). Only placeholder-held cards can be reassigned automatically.`,
           400,
