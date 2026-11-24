@@ -6,6 +6,10 @@ import {
   type MemberPaymentRequestRecord,
 } from '@/lib/member-payment-request-records'
 import { notifyAdminsOfRequest } from '@/lib/notify-admins-of-request'
+import {
+  type PendingMembershipDatesClient,
+  readMembersWithPendingMembershipDatesUpdate,
+} from '@/lib/pending-membership-dates-update'
 import { requireAdminUser, requireAuthenticatedUser } from '@/lib/server-auth'
 import { getSupabaseAdminClient } from '@/lib/supabase-admin'
 import { paymentMethodSchema } from '@/lib/validation-schemas'
@@ -141,9 +145,29 @@ export async function GET() {
       throw new Error(`Failed to read member payment requests: ${error.message}`)
     }
 
+    const requests = ((data ?? []) as MemberPaymentRequestRecord[]).map(
+      mapMemberPaymentRequestRecord,
+    )
+    let membersWithPendingDatesUpdate = new Set<string>()
+
+    try {
+      membersWithPendingDatesUpdate = await readMembersWithPendingMembershipDatesUpdate(
+        supabase as unknown as PendingMembershipDatesClient,
+        requests.map((request) => request.memberId),
+      )
+    } catch (datesUpdateError) {
+      console.error(
+        'Failed to check pending membership dates updates for member payment requests:',
+        datesUpdateError,
+      )
+    }
+
     return NextResponse.json({
       ok: true,
-      requests: ((data ?? []) as MemberPaymentRequestRecord[]).map(mapMemberPaymentRequestRecord),
+      requests: requests.map((request) => ({
+        ...request,
+        hasPendingMembershipDatesUpdate: membersWithPendingDatesUpdate.has(request.memberId),
+      })),
     })
   } catch (error) {
     return createErrorResponse(

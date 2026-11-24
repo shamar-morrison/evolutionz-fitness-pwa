@@ -24,6 +24,10 @@ import {
   getCardlessMemberTypeChangeError,
   memberRequiresCard,
 } from '@/lib/member-type-utils'
+import {
+  type MemberPaymentWindowRefreshClient,
+  refreshUnsentMembershipPaymentDates,
+} from '@/lib/member-payment-window-refresh'
 import { resolveMemberStatusForAccessWindowUpdate } from '@/lib/member-status'
 import { archiveResolvedRequestNotifications } from '@/lib/pt-notifications-server'
 import { buildMemberTypeUpdateValues } from '@/lib/member-type-sync'
@@ -395,6 +399,40 @@ export async function PATCH(
       throw new Error(
         `Failed to update member ${existingRequest.member_id}: ${memberUpdateError.message}`,
       )
+    }
+
+    if (accessWindowChanged && nextBeginTime && nextEndTime) {
+      if (!existingRequest.member) {
+        console.error(
+          'Failed to refresh unsent membership payment dates after member edit approval: member snapshot is missing.',
+        )
+      } else {
+        try {
+          const refreshResult = await refreshUnsentMembershipPaymentDates(
+            supabase as unknown as MemberPaymentWindowRefreshClient,
+            {
+              memberId: existingRequest.member_id,
+              previousBeginTime: existingRequest.member.begin_time,
+              previousEndTime: existingRequest.member.end_time,
+              nextBeginTime,
+              nextEndTime,
+              requestCreatedAt: existingRequest.created_at,
+            },
+          )
+
+          if (!refreshResult.ok) {
+            console.error(
+              'Failed to refresh unsent membership payment dates after member edit approval:',
+              refreshResult.error,
+            )
+          }
+        } catch (refreshError) {
+          console.error(
+            'Failed to refresh unsent membership payment dates after member edit approval:',
+            refreshError,
+          )
+        }
+      }
     }
 
     try {

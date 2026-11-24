@@ -11,6 +11,10 @@ import {
 } from '@/lib/admin-email-server'
 import { GYM_NAME } from '@/lib/business-constants'
 import { getJamaicaDateInputValue } from '@/lib/member-access-time'
+import {
+  type PendingMembershipDatesClient,
+  readMembersWithPendingMembershipDatesUpdate,
+} from '@/lib/pending-membership-dates-update'
 import { requireAuthenticatedProfile } from '@/lib/server-auth'
 import { resolvePermissionsForProfile } from '@/lib/server-permissions'
 import { getSupabaseAdminClient } from '@/lib/supabase-admin'
@@ -232,6 +236,20 @@ export async function GET(
       recipientEmail: receipt.recipientEmail,
       receiptSentAt,
     })
+    let hasPendingMembershipDatesUpdate = false
+
+    try {
+      const membersWithPendingDatesUpdate = await readMembersWithPendingMembershipDatesUpdate(
+        supabase as unknown as PendingMembershipDatesClient,
+        [id],
+      )
+      hasPendingMembershipDatesUpdate = membersWithPendingDatesUpdate.has(id)
+    } catch (datesUpdateError) {
+      console.error(
+        'Failed to check pending membership dates updates for the payment receipt:',
+        datesUpdateError,
+      )
+    }
 
     return NextResponse.json({
       ok: true,
@@ -239,6 +257,7 @@ export async function GET(
       canSend: disabledReason === null,
       disabledReason,
       receiptSentAt,
+      hasPendingMembershipDatesUpdate,
     })
   } catch (error) {
     return createErrorResponse(

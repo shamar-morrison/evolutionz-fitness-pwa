@@ -12,6 +12,10 @@ import {
   type MemberPaymentReceiptPreviewResponse,
 } from '@/lib/member-payment-receipts'
 import { formatJmdCurrency } from '@/lib/pt-scheduling'
+import {
+  MEMBERSHIP_DATES_UPDATE_RECEIPT_NOTICE,
+  PendingMembershipDatesUpdateNotice,
+} from '@/components/pending-membership-dates-update-notice'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -213,6 +217,10 @@ export function MemberPaymentReceiptPreviewDialog({
               </div>
             )}
           </div>
+        ) : null}
+
+        {preview?.hasPendingMembershipDatesUpdate && !preview.receiptSentAt ? (
+          <PendingMembershipDatesUpdateNotice message={MEMBERSHIP_DATES_UPDATE_RECEIPT_NOTICE} />
         ) : null}
 
         <DialogFooter>

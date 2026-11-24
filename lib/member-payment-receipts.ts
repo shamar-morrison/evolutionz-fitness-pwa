@@ -43,6 +43,7 @@ const memberPaymentReceiptPreviewResponseSchema = z.object({
   canSend: z.boolean(),
   disabledReason: z.string().trim().nullable(),
   receiptSentAt: z.string().trim().nullable(),
+  hasPendingMembershipDatesUpdate: z.boolean(),
 })
 
 const sendMemberPaymentReceiptResponseSchema = z.object({

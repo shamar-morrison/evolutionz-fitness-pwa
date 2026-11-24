@@ -75,6 +75,7 @@ vi.mock('@/components/ui/skeleton', () => ({
 }))
 
 import { PendingMemberPaymentRequestsPage } from '@/components/pending-member-payment-requests-page'
+import { MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE } from '@/components/pending-membership-dates-update-notice'
 import type { MemberPaymentRequest } from '@/types'
 
 function createRequest(overrides: Partial<MemberPaymentRequest> = {}): MemberPaymentRequest {
@@ -97,6 +98,7 @@ function createRequest(overrides: Partial<MemberPaymentRequest> = {}): MemberPay
     reviewedAt: overrides.reviewedAt ?? null,
     rejectionReason: overrides.rejectionReason ?? null,
     status: overrides.status ?? 'pending',
+    hasPendingMembershipDatesUpdate: overrides.hasPendingMembershipDatesUpdate ?? false,
     createdAt: overrides.createdAt ?? '2026-04-11T10:00:00.000Z',
     updatedAt: overrides.updatedAt ?? '2026-04-11T10:00:00.000Z',
   }
@@ -176,6 +178,41 @@ describe('PendingMemberPaymentRequestsPage', () => {
     })
 
     expect(container.querySelectorAll('[data-testid="skeleton"]')).toHaveLength(2)
+  })
+
+  it('shows the pending membership dates warning without blocking approval', async () => {
+    useMemberPaymentRequestsMock.mockReturnValue({
+      requests: [createRequest({ hasPendingMembershipDatesUpdate: true })],
+      isLoading: false,
+      error: null,
+    })
+
+    await act(async () => {
+      root.render(<PendingMemberPaymentRequestsPage />)
+    })
+
+    expect(container.textContent).toContain(MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE)
+
+    const approveButton = Array.from(container.querySelectorAll('button')).find(
+      (candidate) => candidate.textContent?.trim() === 'Approve',
+    )
+
+    expect(approveButton).toBeInstanceOf(HTMLButtonElement)
+    expect((approveButton as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('does not show the pending membership dates warning without a conflict', async () => {
+    useMemberPaymentRequestsMock.mockReturnValue({
+      requests: [createRequest({ hasPendingMembershipDatesUpdate: false })],
+      isLoading: false,
+      error: null,
+    })
+
+    await act(async () => {
+      root.render(<PendingMemberPaymentRequestsPage />)
+    })
+
+    expect(container.textContent).not.toContain(MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE)
   })
 
   it('shows an empty state when there are no pending requests', async () => {

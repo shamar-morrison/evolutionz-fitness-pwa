@@ -78,13 +78,110 @@ function createReceiptPaymentRow(
   }
 }
 
-function createReceiptRouteClient(paymentRow: Record<string, unknown> | null) {
+function createReceiptRouteClient(
+  paymentRow: Record<string, unknown> | null,
+  {
+    pendingEditRequestRows = [],
+    pendingExtensionRequestRows = [],
+    pendingDateMemberRows = [],
+  }: {
+    pendingEditRequestRows?: Array<{
+      member_id: string
+      proposed_start_date: string | null
+      proposed_start_time: string | null
+      proposed_duration: string | null
+    }>
+    pendingExtensionRequestRows?: Array<{ member_id: string }>
+    pendingDateMemberRows?: Array<{
+      id: string
+      begin_time: string | null
+      end_time: string | null
+    }>
+  } = {},
+) {
   const receiptSentAtUpdates: string[] = []
 
   return {
     receiptSentAtUpdates,
     client: {
       from(table: string) {
+        if (table === 'member_edit_requests') {
+          return {
+            select(columns: string) {
+              expect(columns).toBe(
+                'member_id, proposed_start_date, proposed_start_time, proposed_duration',
+              )
+
+              return {
+                eq(column: string, value: string) {
+                  expect(column).toBe('status')
+                  expect(value).toBe('pending')
+
+                  return {
+                    in(nextColumn: string, values: string[]) {
+                      expect(nextColumn).toBe('member_id')
+
+                      return Promise.resolve({
+                        data: pendingEditRequestRows.filter((row) =>
+                          values.includes(row.member_id),
+                        ),
+                        error: null,
+                      })
+                    },
+                  }
+                },
+              }
+            },
+          }
+        }
+
+        if (table === 'member_extension_requests') {
+          return {
+            select(columns: string) {
+              expect(columns).toBe('member_id')
+
+              return {
+                eq(column: string, value: string) {
+                  expect(column).toBe('status')
+                  expect(value).toBe('pending')
+
+                  return {
+                    in(nextColumn: string, values: string[]) {
+                      expect(nextColumn).toBe('member_id')
+
+                      return Promise.resolve({
+                        data: pendingExtensionRequestRows.filter((row) =>
+                          values.includes(row.member_id),
+                        ),
+                        error: null,
+                      })
+                    },
+                  }
+                },
+              }
+            },
+          }
+        }
+
+        if (table === 'members') {
+          return {
+            select(columns: string) {
+              expect(columns).toBe('id, begin_time, end_time')
+
+              return {
+                in(column: string, values: string[]) {
+                  expect(column).toBe('id')
+
+                  return Promise.resolve({
+                    data: pendingDateMemberRows.filter((row) => values.includes(row.id)),
+                    error: null,
+                  })
+                },
+              }
+            },
+          }
+        }
+
         if (table !== 'member_payments') {
           throw new Error(`Unexpected table: ${table}`)
         }
@@ -217,9 +314,39 @@ describe('member payment receipt route', () => {
       canSend: true,
       disabledReason: null,
       receiptSentAt: null,
+      hasPendingMembershipDatesUpdate: false,
     })
     expect(getSupabaseAdminClientMock).toHaveBeenCalledTimes(1)
     expect(createSupabaseAdminEmailDeliveryStoreMock).toHaveBeenCalledWith(client)
+  })
+
+  it('returns a pending membership dates update flag in the receipt preview', async () => {
+    const { client } = createReceiptRouteClient(createReceiptPaymentRow(), {
+      pendingExtensionRequestRows: [{ member_id: 'member-1' }],
+    })
+    const deliveryStore = createDeliveryStore()
+    getSupabaseAdminClientMock.mockReturnValue(client)
+    createSupabaseAdminEmailDeliveryStoreMock.mockReturnValue(deliveryStore)
+    mockAuthenticatedProfile({
+      profile: {
+        id: 'admin-1',
+        role: 'admin',
+        titles: ['Owner'],
+      },
+    })
+
+    const response = await GET(new Request('http://localhost'), {
+      params: Promise.resolve({ id: 'member-1', paymentId: 'payment-1' }),
+    })
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual(
+      expect.objectContaining({
+        ok: true,
+        receipt: expect.objectContaining({ paymentId: 'payment-1' }),
+        hasPendingMembershipDatesUpdate: true,
+      }),
+    )
   })
 
   it('sends a receipt, records the delivery, and updates receipt_sent_at', async () => {

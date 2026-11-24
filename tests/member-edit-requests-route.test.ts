@@ -145,6 +145,7 @@ function createEditRequestsClient({
   approveUpdateMatches = true,
   denyUpdateMatches = true,
   requestUpdateError = null,
+  paymentWindowUpdateError = null,
   pollResults,
 }: {
   requestRows?: MemberEditRequestRecord[]
@@ -156,6 +157,7 @@ function createEditRequestsClient({
   approveUpdateMatches?: boolean
   denyUpdateMatches?: boolean
   requestUpdateError?: { message: string } | null
+  paymentWindowUpdateError?: { message: string } | null
   pollResults?: Array<{
     data: {
       id: string
@@ -173,11 +175,16 @@ function createEditRequestsClient({
   const requestInserts: Array<Record<string, unknown>> = []
   const requestUpdates: Array<Record<string, unknown>> = []
   const memberUpdates: Array<Record<string, unknown>> = []
+  const paymentWindowUpdates: Array<{
+    values: Record<string, unknown>
+    filters: Array<{ method: string; column: string; value: unknown }>
+  }> = []
 
   return {
     insertedJobs,
     memberUpdates,
     operations,
+    paymentWindowUpdates,
     requestInserts,
     requestUpdates,
     client: {
@@ -375,6 +382,36 @@ function createEditRequestsClient({
                   }
                 },
               }
+            },
+          }
+        }
+
+        if (table === 'member_payments') {
+          return {
+            update(values: Record<string, unknown>) {
+              const filters: Array<{ method: string; column: string; value: unknown }> = []
+              const query = {
+                eq(column: string, value: unknown) {
+                  filters.push({ method: 'eq', column, value })
+                  return query
+                },
+                is(column: string, value: unknown) {
+                  filters.push({ method: 'is', column, value })
+                  return query
+                },
+                gte(column: string, value: unknown) {
+                  filters.push({ method: 'gte', column, value })
+                  return query
+                },
+                then(resolve: (result: { error: { message: string } | null }) => void) {
+                  paymentWindowUpdates.push({ values, filters })
+                  resolve({
+                    error: paymentWindowUpdateError,
+                  })
+                },
+              }
+
+              return query
             },
           }
         }
@@ -702,9 +739,10 @@ describe('member edit request routes', () => {
         name: 'Civil Servant',
       },
     })
-    const { client, memberUpdates, operations, requestUpdates } = createEditRequestsClient({
-      existingRequestRow,
-    })
+    const { client, memberUpdates, operations, paymentWindowUpdates, requestUpdates } =
+      createEditRequestsClient({
+        existingRequestRow,
+      })
     getSupabaseAdminClientMock.mockReturnValue(client)
     mockAdminUser({
       profile: {
@@ -738,6 +776,7 @@ describe('member edit request routes', () => {
       },
     ])
     expect(operations).toEqual(['request-update', 'member-update'])
+    expect(paymentWindowUpdates).toEqual([])
     expect(requestUpdates).toEqual([
       {
         status: 'approved',
@@ -897,26 +936,27 @@ describe('member edit request routes', () => {
         },
       },
     })
-    const { client, insertedJobs, memberUpdates, requestUpdates } = createEditRequestsClient({
-      existingRequestRow,
-      currentMemberRow: {
-        id: MEMBER_ID,
-        employee_no: '000611',
-        name: 'A18 Jane Doe',
-        card_no: '0102857149',
-        type: 'General',
-        member_type_id: MEMBER_TYPE_ID_GENERAL,
-        status: 'Active',
-        gender: 'Female',
-        email: 'jane@example.com',
-        phone: '555-0100',
-        remark: null,
-        photo_url: null,
-        begin_time: '2026-04-01T00:00:00Z',
-        end_time: '2026-04-28T23:59:59Z',
-        updated_at: '2026-04-01T00:00:00.000Z',
-      },
-    })
+    const { client, insertedJobs, memberUpdates, paymentWindowUpdates, requestUpdates } =
+      createEditRequestsClient({
+        existingRequestRow,
+        currentMemberRow: {
+          id: MEMBER_ID,
+          employee_no: '000611',
+          name: 'A18 Jane Doe',
+          card_no: '0102857149',
+          type: 'General',
+          member_type_id: MEMBER_TYPE_ID_GENERAL,
+          status: 'Active',
+          gender: 'Female',
+          email: 'jane@example.com',
+          phone: '555-0100',
+          remark: null,
+          photo_url: null,
+          begin_time: '2026-04-01T00:00:00Z',
+          end_time: '2026-04-28T23:59:59Z',
+          updated_at: '2026-04-01T00:00:00.000Z',
+        },
+      })
     getSupabaseAdminClientMock.mockReturnValue(client)
     mockAdminUser({
       profile: {
@@ -946,6 +986,34 @@ describe('member edit request routes', () => {
         begin_time: '2026-04-01T08:30:00',
         end_time: '2026-04-28T23:59:59',
         status: 'Active',
+      },
+    ])
+    expect(paymentWindowUpdates).toEqual([
+      {
+        values: {
+          membership_begin_time: '2026-04-01T08:30:00',
+          membership_end_time: '2026-04-28T23:59:59',
+        },
+        filters: [
+          { method: 'eq', column: 'member_id', value: MEMBER_ID },
+          { method: 'eq', column: 'payment_type', value: 'membership' },
+          { method: 'is', column: 'receipt_sent_at', value: null },
+          {
+            method: 'eq',
+            column: 'membership_begin_time',
+            value: '2026-04-01T00:00:00Z',
+          },
+          {
+            method: 'eq',
+            column: 'membership_end_time',
+            value: '2026-04-28T23:59:59Z',
+          },
+          {
+            method: 'gte',
+            column: 'created_at',
+            value: '2026-04-11T10:00:00.000Z',
+          },
+        ],
       },
     ])
     expect(insertedJobs).toEqual([
@@ -981,26 +1049,27 @@ describe('member edit request routes', () => {
       proposed_start_time: '08:30:00',
       proposed_duration: '3 Months',
     })
-    const { client, insertedJobs, memberUpdates, requestUpdates } = createEditRequestsClient({
-      existingRequestRow,
-      currentMemberRow: {
-        id: MEMBER_ID,
-        employee_no: '000611',
-        name: 'A18 Jane Doe',
-        card_no: '0102857149',
-        type: 'General',
-        member_type_id: MEMBER_TYPE_ID_GENERAL,
-        status: 'Expired',
-        gender: 'Female',
-        email: 'jane@example.com',
-        phone: '555-0100',
-        remark: null,
-        photo_url: null,
-        begin_time: '2026-04-01T00:00:00Z',
-        end_time: '2026-04-28T23:59:59Z',
-        updated_at: '2026-04-01T00:00:00.000Z',
-      },
-    })
+    const { client, insertedJobs, memberUpdates, paymentWindowUpdates, requestUpdates } =
+      createEditRequestsClient({
+        existingRequestRow,
+        currentMemberRow: {
+          id: MEMBER_ID,
+          employee_no: '000611',
+          name: 'A18 Jane Doe',
+          card_no: '0102857149',
+          type: 'General',
+          member_type_id: MEMBER_TYPE_ID_GENERAL,
+          status: 'Expired',
+          gender: 'Female',
+          email: 'jane@example.com',
+          phone: '555-0100',
+          remark: null,
+          photo_url: null,
+          begin_time: '2026-04-01T00:00:00Z',
+          end_time: '2026-04-28T23:59:59Z',
+          updated_at: '2026-04-01T00:00:00.000Z',
+        },
+      })
     getSupabaseAdminClientMock.mockReturnValue(client)
     mockAdminUser({
       profile: {
@@ -1033,6 +1102,34 @@ describe('member edit request routes', () => {
         status: 'Active',
       },
     ])
+    expect(paymentWindowUpdates).toEqual([
+      {
+        values: {
+          membership_begin_time: '2026-04-05T08:30:00',
+          membership_end_time: '2026-06-27T23:59:59',
+        },
+        filters: [
+          { method: 'eq', column: 'member_id', value: MEMBER_ID },
+          { method: 'eq', column: 'payment_type', value: 'membership' },
+          { method: 'is', column: 'receipt_sent_at', value: null },
+          {
+            method: 'eq',
+            column: 'membership_begin_time',
+            value: '2026-04-01T00:00:00Z',
+          },
+          {
+            method: 'eq',
+            column: 'membership_end_time',
+            value: '2026-04-30T23:59:59Z',
+          },
+          {
+            method: 'gte',
+            column: 'created_at',
+            value: '2026-04-11T10:00:00.000Z',
+          },
+        ],
+      },
+    ])
     expect(insertedJobs).toEqual([
       {
         type: 'add_user',
@@ -1052,6 +1149,51 @@ describe('member edit request routes', () => {
         reviewed_at: expect.any(String),
       },
     ])
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({ ok: true })
+  })
+
+  it('logs a payment dates refresh failure without failing the approval', async () => {
+    const existingRequestRow = createEditRequestRecord({
+      proposed_start_date: '2026-04-05',
+      proposed_start_time: '08:30:00',
+      proposed_duration: '3 Months',
+    })
+    const { client, memberUpdates, paymentWindowUpdates } = createEditRequestsClient({
+      existingRequestRow,
+      paymentWindowUpdateError: { message: 'refresh failed' },
+    })
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getSupabaseAdminClientMock.mockReturnValue(client)
+    mockAdminUser({
+      profile: {
+        id: 'admin-1',
+        role: 'admin',
+        titles: ['Owner'],
+      },
+    })
+
+    const response = await PATCH(
+      new Request('http://localhost/api/member-edit-requests/request-1', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'approve',
+        }),
+      }),
+      {
+        params: Promise.resolve({ id: 'request-1' }),
+      },
+    )
+
+    expect(paymentWindowUpdates).toHaveLength(1)
+    expect(memberUpdates).toHaveLength(1)
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Failed to refresh unsent membership payment dates after member edit approval:',
+      'refresh failed',
+    )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({ ok: true })
   })

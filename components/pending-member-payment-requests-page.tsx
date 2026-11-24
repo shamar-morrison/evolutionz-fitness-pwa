@@ -12,6 +12,10 @@ import { reviewMemberPaymentRequest } from '@/lib/member-payment-requests'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberPaymentRequest } from '@/types'
 import { MemberPaymentReceiptPreviewDialog } from '@/components/member-payment-receipt-preview-dialog'
+import {
+  MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE,
+  PendingMembershipDatesUpdateNotice,
+} from '@/components/pending-membership-dates-update-notice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -201,6 +205,12 @@ export function PendingMemberPaymentRequestsPage() {
                         </p>
                         <p className="sm:col-span-2">Notes: {request.notes ?? 'None'}</p>
                       </div>
+
+                      {request.hasPendingMembershipDatesUpdate ? (
+                        <PendingMembershipDatesUpdateNotice
+                          message={MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE}
+                        />
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap gap-2 xl:justify-end">

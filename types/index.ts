@@ -217,6 +217,7 @@ export type MemberPaymentRequest = {
   reviewedAt: string | null
   rejectionReason: string | null
   status: MemberApprovalRequestStatus
+  hasPendingMembershipDatesUpdate: boolean
   createdAt: string
   updatedAt: string
 }

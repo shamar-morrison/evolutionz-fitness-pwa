@@ -106,6 +106,7 @@ export function mapMemberPaymentRequestRecord(
     reviewedAt: normalizeTimestamp(record.reviewed_at),
     rejectionReason: normalizeNullableText(record.rejection_reason),
     status: record.status,
+    hasPendingMembershipDatesUpdate: false,
     createdAt: normalizeTimestamp(record.created_at) ?? record.created_at,
     updatedAt: normalizeTimestamp(record.updated_at) ?? record.updated_at,
   }

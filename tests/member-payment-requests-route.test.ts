@@ -127,10 +127,25 @@ function createPaymentRequestsClient({
   requestUpdateError = null,
   approvalRpcResult = 'payment-1',
   approvalRpcError = null,
+  pendingEditRequestRows = [],
+  pendingExtensionRequestRows = [],
+  pendingDateMemberRows = [],
 }: {
   requestRows?: MemberPaymentRequestRecord[]
   existingRequestRow?: MemberPaymentRequestRecord | null
   insertedRequestRow?: MemberPaymentRequestRecord
+  pendingEditRequestRows?: Array<{
+    member_id: string
+    proposed_start_date: string | null
+    proposed_start_time: string | null
+    proposed_duration: string | null
+  }>
+  pendingExtensionRequestRows?: Array<{ member_id: string }>
+  pendingDateMemberRows?: Array<{
+    id: string
+    begin_time: string | null
+    end_time: string | null
+  }>
   existingMemberRow?: {
     id: string
     type: MemberType
@@ -257,13 +272,85 @@ function createPaymentRequestsClient({
           }
         }
 
+        if (table === 'member_edit_requests') {
+          return {
+            select(columns: string) {
+              expect(columns).toBe(
+                'member_id, proposed_start_date, proposed_start_time, proposed_duration',
+              )
+
+              return {
+                eq(column: string, value: string) {
+                  expect(column).toBe('status')
+                  expect(value).toBe('pending')
+
+                  return {
+                    in(nextColumn: string, values: string[]) {
+                      expect(nextColumn).toBe('member_id')
+
+                      return Promise.resolve({
+                        data: pendingEditRequestRows.filter((row) =>
+                          values.includes(row.member_id),
+                        ),
+                        error: null,
+                      })
+                    },
+                  }
+                },
+              }
+            },
+          }
+        }
+
+        if (table === 'member_extension_requests') {
+          return {
+            select(columns: string) {
+              expect(columns).toBe('member_id')
+
+              return {
+                eq(column: string, value: string) {
+                  expect(column).toBe('status')
+                  expect(value).toBe('pending')
+
+                  return {
+                    in(nextColumn: string, values: string[]) {
+                      expect(nextColumn).toBe('member_id')
+
+                      return Promise.resolve({
+                        data: pendingExtensionRequestRows.filter((row) =>
+                          values.includes(row.member_id),
+                        ),
+                        error: null,
+                      })
+                    },
+                  }
+                },
+              }
+            },
+          }
+        }
+
         if (table === 'members') {
           return {
             select(columns: string) {
               expect([
                 'id, member_type_id, email',
                 'id, email, begin_time, end_time',
+                'id, begin_time, end_time',
               ]).toContain(columns)
+
+              if (columns === 'id, begin_time, end_time') {
+                return {
+                  in(column: string, values: string[]) {
+                    expect(column).toBe('id')
+
+                    return Promise.resolve({
+                      data: pendingDateMemberRows.filter((row) => values.includes(row.id)),
+                      error: null,
+                    })
+                  },
+                }
+              }
 
               return {
                 eq(column: string, value: string) {
@@ -395,6 +482,60 @@ describe('member payment request routes', () => {
       requests: [
         expect.objectContaining({ id: 'payment-request-1' }),
         expect.objectContaining({ id: 'payment-request-2' }),
+      ],
+    })
+  })
+
+  it('flags payment requests whose member has a pending membership dates update', async () => {
+    const requestRows = [
+      createPaymentRequestRecord({
+        id: 'payment-request-1',
+        member_id: 'member-1',
+      }),
+      createPaymentRequestRecord({
+        id: 'payment-request-2',
+        member_id: 'member-2',
+        member: {
+          id: 'member-2',
+          name: 'Mark Lee',
+          email: 'mark@example.com',
+        },
+      }),
+    ]
+    const { client } = createPaymentRequestsClient({
+      requestRows,
+      pendingEditRequestRows: [
+        {
+          member_id: 'member-1',
+          proposed_start_date: '2026-05-01',
+          proposed_start_time: null,
+          proposed_duration: null,
+        },
+      ],
+      pendingDateMemberRows: [
+        {
+          id: 'member-1',
+          begin_time: '2026-04-01T00:00:00',
+          end_time: '2026-04-28T23:59:59',
+        },
+      ],
+    })
+    getSupabaseAdminClientMock.mockReturnValue(client)
+
+    const response = await GET()
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      ok: true,
+      requests: [
+        expect.objectContaining({
+          id: 'payment-request-1',
+          hasPendingMembershipDatesUpdate: true,
+        }),
+        expect.objectContaining({
+          id: 'payment-request-2',
+          hasPendingMembershipDatesUpdate: false,
+        }),
       ],
     })
   })

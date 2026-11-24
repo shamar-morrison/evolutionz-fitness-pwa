@@ -22,6 +22,7 @@ const memberPaymentRequestSchema = z.object({
   reviewedAt: z.string().trim().nullable(),
   rejectionReason: z.string().trim().nullable(),
   status: z.enum(['pending', 'approved', 'denied']),
+  hasPendingMembershipDatesUpdate: z.boolean().default(false),
   createdAt: z.string().trim().min(1),
   updatedAt: z.string().trim().min(1),
 })
