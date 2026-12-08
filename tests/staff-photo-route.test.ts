@@ -61,7 +61,7 @@ function createStaffPhotoAdminClient({
   },
 }: {
   profileReads?: Array<Record<string, unknown> | null>
-  updateResult?: QueryResult<{ id: string }>
+  updateResult?: QueryResult<{ id: string }> | Promise<QueryResult<{ id: string }>>
   uploadResult?: {
     data: { path?: string } | null
     error: { message: string } | null
@@ -161,6 +161,17 @@ function createStaffPhotoAdminClient({
   }
 }
 
+function postPhoto(client: ReturnType<typeof createStaffPhotoAdminClient>['client']) {
+  getSupabaseAdminClientMock.mockReturnValue(client)
+  const formData = new FormData()
+  formData.append('photo', new File(['photo-bytes'], 'photo.jpg', { type: 'image/jpeg' }))
+
+  return POST(
+    new Request('http://localhost/api/staff/staff-1/photo', { method: 'POST', body: formData }),
+    { params: Promise.resolve({ id: 'staff-1' }) },
+  )
+}
+
 describe('/api/staff/[id]/photo', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -168,70 +179,96 @@ describe('/api/staff/[id]/photo', () => {
     resetServerAuthMocks()
   })
 
-  it('uploads the photo and persists the storage key', async () => {
+  it('persists and returns the exact key used for the upload', async () => {
     const { client, uploadCalls, updateValues, removeCalls } = createStaffPhotoAdminClient()
-    const formData = new FormData()
+    // Make a separately generated timestamp distinguishable even within one millisecond.
+    let now = Date.now()
+    vi.spyOn(Date, 'now').mockImplementation(() => ++now)
 
-    formData.append('photo', new File(['photo-bytes'], 'photo.jpg', { type: 'image/jpeg' }))
-    getSupabaseAdminClientMock.mockReturnValue(client)
-
-    const response = await POST(
-      new Request('http://localhost/api/staff/staff-1/photo', {
-        method: 'POST',
-        body: formData,
-      }),
-      {
-        params: Promise.resolve({ id: 'staff-1' }),
-      },
-    )
+    const response = await postPhoto(client)
 
     expect(response.status).toBe(200)
     expect(uploadCalls).toHaveLength(1)
-    expect(uploadCalls[0]?.path).toMatch(/^staff-1-\d+\.jpg$/)
+    const newKey = uploadCalls[0].path
+    expect(newKey).toMatch(/^staff-1-\d+\.jpg$/)
     expect(uploadCalls[0]?.contentType).toBe('image/jpeg')
-    expect(updateValues).toHaveLength(1)
-    expect(updateValues[0]?.photo_url).toMatch(/^staff-1-\d+\.jpg$/)
+    expect(updateValues).toEqual([{ photo_url: newKey }])
     expect(removeCalls).toEqual([])
 
-    const body = await response.json()
-    expect(body.ok).toBe(true)
-    expect(body.photo_url).toMatch(/^staff-1-\d+\.jpg$/)
+    await expect(response.json()).resolves.toEqual({ ok: true, photo_url: newKey })
   })
 
-  it('deletes the previous photo from storage when re-uploading', async () => {
+  it('deletes the previous photo only after the profile update succeeds', async () => {
+    let confirmUpdate!: () => void
     const { client, uploadCalls, updateValues, removeCalls } = createStaffPhotoAdminClient({
-      profileReads: [
-        buildProfileRow({
-          photoUrl: 'staff-1-old.jpg',
-        }),
-      ],
-    })
-    const formData = new FormData()
-
-    formData.append('photo', new File(['new-photo-bytes'], 'photo.jpg', { type: 'image/jpeg' }))
-    getSupabaseAdminClientMock.mockReturnValue(client)
-
-    const response = await POST(
-      new Request('http://localhost/api/staff/staff-1/photo', {
-        method: 'POST',
-        body: formData,
+      profileReads: [buildProfileRow({ photoUrl: 'staff-1-old.jpg' })],
+      updateResult: new Promise<QueryResult<{ id: string }>>((resolve) => {
+        confirmUpdate = () => resolve({ data: { id: 'staff-1' }, error: null })
       }),
-      {
-        params: Promise.resolve({ id: 'staff-1' }),
-      },
-    )
+    })
+    const pendingResponse = postPhoto(client)
+    await vi.waitFor(() => expect(updateValues).toHaveLength(1))
+    expect(uploadCalls).toHaveLength(1)
+    const newKey = uploadCalls[0].path
+    expect(newKey).toMatch(/^staff-1-\d+\.jpg$/)
+    expect(updateValues).toEqual([{ photo_url: newKey }])
+    expect(removeCalls).toEqual([])
+
+    confirmUpdate()
+    const response = await pendingResponse
+    expect(response.status).toBe(200)
+    expect(removeCalls).toEqual([['staff-1-old.jpg']])
+    await expect(response.json()).resolves.toEqual({ ok: true, photo_url: newKey })
+  })
+
+  it('does not update the profile or delete any file when the upload fails', async () => {
+    const { client, uploadCalls, updateValues, removeCalls } = createStaffPhotoAdminClient({
+      profileReads: [buildProfileRow({ photoUrl: 'staff-1-old.jpg' })],
+      uploadResult: { data: null, error: { message: 'Upload failed.' } },
+    })
+
+    const response = await postPhoto(client)
+
+    expect(response.status).toBe(500)
+    expect(uploadCalls).toHaveLength(1)
+    expect(updateValues).toEqual([])
+    expect(removeCalls).toEqual([])
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error: 'Failed to upload staff photo: Upload failed.',
+    })
+  })
+
+  it('returns 200 with the replacement key even when deleting the previous photo fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client, uploadCalls, updateValues, removeCalls } = createStaffPhotoAdminClient({
+      profileReads: [buildProfileRow({ photoUrl: 'staff-1-old.jpg' })],
+      removeResult: { data: null, error: { message: 'Delete failed.' } },
+    })
+
+    const response = await postPhoto(client)
 
     expect(response.status).toBe(200)
-    expect(uploadCalls).toHaveLength(1)
-    expect(uploadCalls[0]?.path).toMatch(/^staff-1-\d+\.jpg$/)
-    expect(updateValues).toHaveLength(1)
-    expect(updateValues[0]?.photo_url).toMatch(/^staff-1-\d+\.jpg$/)
-    // Old photo should be cleaned up
+    const newKey = uploadCalls[0].path
+    expect(updateValues).toEqual([{ photo_url: newKey }])
     expect(removeCalls).toEqual([['staff-1-old.jpg']])
+    await expect(response.json()).resolves.toEqual({ ok: true, photo_url: newKey })
+  })
 
-    const body = await response.json()
-    expect(body.ok).toBe(true)
-    expect(body.photo_url).toMatch(/^staff-1-\d+\.jpg$/)
+  it('cleans up only the new file and returns 404 when the update returns no row', async () => {
+    const { client, uploadCalls, updateValues, removeCalls } = createStaffPhotoAdminClient({
+      profileReads: [buildProfileRow({ photoUrl: 'staff-1-old.jpg' })],
+      updateResult: { data: null, error: null },
+    })
+
+    const response = await postPhoto(client)
+
+    expect(response.status).toBe(404)
+    const newKey = uploadCalls[0].path
+    expect(newKey).not.toBe('staff-1-old.jpg')
+    expect(updateValues).toEqual([{ photo_url: newKey }])
+    expect(removeCalls).toEqual([[newKey]])
+    await expect(response.json()).resolves.toEqual({ ok: false, error: 'Staff profile not found.' })
   })
 
   it('cleans up the uploaded file when the profile update fails', async () => {

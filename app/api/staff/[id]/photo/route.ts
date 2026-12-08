@@ -99,7 +99,8 @@ export async function POST(
       return createErrorResponse('Staff profile not found.', 404)
     }
 
-    // Clean up the previous photo now that the new one is persisted
+    // A new path gives the replacement a fresh public URL so caches won't serve the old image.
+    // Delete the old file last so the profile still has a working photo if the update fails.
     if (existingProfile.photoUrl && existingProfile.photoUrl !== photoPath) {
       try {
         await deleteStaffPhotoObject(supabase, existingProfile.photoUrl)
