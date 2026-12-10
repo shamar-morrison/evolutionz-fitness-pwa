@@ -34,6 +34,7 @@ import {
   formatAccessDate,
   formatDateInputValue,
   getAccessDateInputValue,
+  getMemberStartDateEndMonth,
   MEMBER_DURATION_OPTIONS,
   parseDateInputValue,
   type MemberDurationValue,
@@ -346,6 +347,7 @@ export function AssignCardModal({
                       mode="single"
                       selected={selectedStartDate ?? undefined}
                       defaultMonth={selectedStartDate ?? undefined}
+                      endMonth={getMemberStartDateEndMonth(new Date(), selectedStartDate)}
                       onSelect={(date) => {
                         if (!date) {
                           return

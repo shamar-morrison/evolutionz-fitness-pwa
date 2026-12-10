@@ -25,6 +25,7 @@ import { formatAvailableAccessCardLabel } from '@/lib/available-cards'
 import {
   formatAccessDate,
   formatDateInputValue,
+  getMemberStartDateEndMonth,
   parseDateInputValue,
   type MemberDurationValue,
 } from '@/lib/member-access-time'
@@ -413,6 +414,7 @@ export function MemberAccessFields({
                 mode="single"
                 selected={selectedStartDate ?? undefined}
                 defaultMonth={selectedStartDate ?? undefined}
+                endMonth={getMemberStartDateEndMonth(new Date(), selectedStartDate)}
                 onSelect={(date) => {
                   if (!date) {
                     return

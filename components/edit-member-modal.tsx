@@ -41,6 +41,7 @@ import {
   getAccessDateInputValue,
   getAccessTimeInputValue,
   getMemberDurationLabel,
+  getMemberStartDateEndMonth,
   normalizeTimeInputValue,
   parseDateInputValue,
   type MemberDurationValue,
@@ -816,6 +817,7 @@ export function EditMemberModal({
                       mode="single"
                       selected={selectedStartDate ?? undefined}
                       defaultMonth={selectedStartDate ?? undefined}
+                      endMonth={getMemberStartDateEndMonth(new Date(), selectedStartDate)}
                       onSelect={(date) => {
                         if (!date) {
                           return

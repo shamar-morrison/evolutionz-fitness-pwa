@@ -7,6 +7,7 @@ import {
   getAccessTimeInputValue,
   getJamaicaDayWindow,
   getJamaicaExpiringWindow,
+  getMemberStartDateEndMonth,
   isWithinJamaicaExpiringWindow,
 } from '@/lib/member-access-time'
 
@@ -67,5 +68,29 @@ describe('member access time helpers', () => {
 
   it('formats membership dates from the stored calendar date instead of shifting by timezone', () => {
     expect(formatAccessDate('2026-04-04T00:00:00Z', 'short')).toBe('4 Apr 2026')
+  })
+})
+
+describe('getMemberStartDateEndMonth', () => {
+  it('allows navigation through the end of next year', () => {
+    expect(getMemberStartDateEndMonth(new Date(2026, 5, 15))).toEqual(new Date(2027, 11, 31))
+    expect(getMemberStartDateEndMonth(new Date(2026, 11, 9))).toEqual(new Date(2027, 11, 31))
+    expect(getMemberStartDateEndMonth(new Date(2026, 11, 31, 23, 59))).toEqual(
+      new Date(2027, 11, 31),
+    )
+    expect(getMemberStartDateEndMonth(new Date(2027, 0, 1))).toEqual(new Date(2028, 11, 31))
+  })
+
+  it('keeps the default bound when the selected date is within it', () => {
+    expect(getMemberStartDateEndMonth(new Date(2026, 11, 9), new Date(2027, 0, 15))).toEqual(
+      new Date(2027, 11, 31),
+    )
+    expect(getMemberStartDateEndMonth(new Date(2026, 11, 9), null)).toEqual(new Date(2027, 11, 31))
+  })
+
+  it('extends to the end of the selected month when the selected date is later', () => {
+    expect(getMemberStartDateEndMonth(new Date(2026, 11, 9), new Date(2028, 1, 10))).toEqual(
+      new Date(2028, 1, 29),
+    )
   })
 })

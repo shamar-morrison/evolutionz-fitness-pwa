@@ -106,6 +106,24 @@ export function formatDateInputValue(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/**
+ * Latest month the member start-date calendars can navigate to.
+ *
+ * With a year dropdown and no `endMonth`, react-day-picker stops at Dec 31 of the
+ * current year, which blocks January starts in December. This allows through the end
+ * of next year (always at least a full year ahead), extended to the selected date's
+ * month so an existing later start date stays visible.
+ */
+export function getMemberStartDateEndMonth(today: Date, selectedDate?: Date | null) {
+  const endOfNextYear = new Date(today.getFullYear() + 1, 11, 31)
+
+  if (selectedDate && selectedDate.getTime() > endOfNextYear.getTime()) {
+    return new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0)
+  }
+
+  return endOfNextYear
+}
+
 export function getJamaicaDateInputValue(date: Date) {
   const parts = getDatePartsInTimeZone(date, JAMAICA_TIME_ZONE)
   const year = parts.get('year')
