@@ -8,7 +8,8 @@ const TIMEOUT_ERROR = 'Fetch available slots request timed out after 60 seconds.
 
 export async function GET() {
   try {
-    const authResult = await requireAdminUser({ allowCached: true })
+    // Not a cached read: this creates a job for the door controller.
+    const authResult = await requireAdminUser()
 
     if ('response' in authResult) {
       return authResult.response

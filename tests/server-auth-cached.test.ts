@@ -83,6 +83,18 @@ describe('server auth with allowCached', () => {
     expect(statusOf(await requireAuthenticatedUser(cached))).toBe(403)
   })
 
+  it('counts the minute from before a slow profile read', async () => {
+    readStaffProfileMock.mockImplementationOnce(async () => {
+      vi.advanceTimersByTime(5_000)
+      return admin
+    })
+    await requireAdminUser(cached)
+    readStaffProfileMock.mockResolvedValue({ ...admin, isSuspended: true })
+
+    vi.advanceTimersByTime(STAFF_PROFILE_CACHE_TTL_MS - 5_000)
+    expect(statusOf(await requireAdminUser(cached))).toBe(403)
+  })
+
   it('lets reinstated staff back in immediately', async () => {
     readStaffProfileMock.mockResolvedValue({ ...admin, isSuspended: true })
     expect(statusOf(await requireAuthenticatedUser(cached))).toBe(403)

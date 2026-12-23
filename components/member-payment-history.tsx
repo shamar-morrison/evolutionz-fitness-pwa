@@ -124,9 +124,13 @@ export function MemberPaymentHistory({ memberId, memberEmail = null }: MemberPay
         }
 
         setPaymentToDelete(null)
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.memberPayments.member(memberId),
-        })
+        // Deleting a membership payment can also change the member's type.
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.memberPayments.member(memberId) }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
+        ])
       } else if (ptPaymentToDelete) {
         await deletePtPayment(ptPaymentToDelete.id)
         setPtPaymentToDelete(null)

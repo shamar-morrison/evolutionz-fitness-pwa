@@ -22,6 +22,8 @@ export async function readCachedStaffProfile(
 
   cachedProfiles.delete(userId)
 
+  // Counted from before the read, so a change made during a slow read is not kept for longer.
+  const expiresAt = Date.now() + STAFF_PROFILE_CACHE_TTL_MS
   const profile = await readProfile()
 
   if (profile && !profile.isSuspended) {
@@ -29,7 +31,7 @@ export async function readCachedStaffProfile(
       cachedProfiles.clear()
     }
 
-    cachedProfiles.set(userId, { expiresAt: Date.now() + STAFF_PROFILE_CACHE_TTL_MS, profile })
+    cachedProfiles.set(userId, { expiresAt, profile })
   }
 
   return profile

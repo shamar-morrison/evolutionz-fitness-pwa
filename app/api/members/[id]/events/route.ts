@@ -70,7 +70,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authResult = await requireAuthenticatedUser({ allowCached: true })
+    // Not a cached read: this creates a job for the door controller.
+    const authResult = await requireAuthenticatedUser()
 
     if ('response' in authResult) {
       return authResult.response

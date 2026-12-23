@@ -81,7 +81,7 @@ export async function updateSession(request: NextRequest) {
   const { data, error } = await supabase.auth.getClaims()
 
   if (isAuthServiceUnavailable(error)) {
-    return isPublicPath ? response : createUnavailableResponse()
+    return isPublicPath ? response : copyCookies(response, createUnavailableResponse())
   }
 
   const userId = data?.claims.sub
@@ -103,7 +103,7 @@ export async function updateSession(request: NextRequest) {
       )
     } catch (profileError) {
       console.error('Failed to read the staff profile for a page request:', profileError)
-      return isPublicPath ? response : createUnavailableResponse()
+      return isPublicPath ? response : copyCookies(response, createUnavailableResponse())
     }
 
     if (!profile) {

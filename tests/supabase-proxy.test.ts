@@ -386,6 +386,22 @@ describe('updateSession', () => {
     expect(signOut).not.toHaveBeenCalled()
   })
 
+  it('keeps refreshed session cookies on the unavailable page', async () => {
+    createServerClientMock.mockImplementation((_url, _key, options) => ({
+      auth: {
+        getClaims: async () => {
+          options.cookies.setAll([{ name: 'sb-session', value: 'refreshed', options: {} }])
+          return { data: null, error: { name: 'AuthRetryableFetchError', status: 522 } }
+        },
+      },
+    }))
+
+    const response = await updateSession(createRequest('/dashboard'))
+
+    expect(response.status).toBe(503)
+    expect(response.cookies.get('sb-session')?.value).toBe('refreshed')
+  })
+
   it('still redirects to /login when the session token is invalid', async () => {
     const { getClaims } = mockSupabaseUser(null)
     getClaims.mockResolvedValue({
