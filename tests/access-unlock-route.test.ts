@@ -104,6 +104,27 @@ describe('POST /api/access/unlock', () => {
     ])
   })
 
+  it('cancels the unlock when its status cannot be read', async () => {
+    const { client, cancelledJobs } = createFakeAccessControlClient({
+      pollResults: [{ data: null, error: { message: 'connection lost' } }],
+    })
+
+    getSupabaseAdminClientMock.mockReturnValue(client)
+    mockAuthenticatedProfile({
+      profile: { id: 'assistant-1', role: 'staff', titles: ['Assistant'] },
+    })
+
+    const response = await POST()
+
+    expect(response.status).toBe(500)
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'Failed to read unlock job job-123: connection lost',
+    })
+    expect(cancelledJobs).toEqual([
+      { id: 'job-123', onlyIfStatus: 'pending', status: 'failed', error: 'Unlock job failed.' },
+    ])
+  })
+
   it('returns 403 for authenticated staff without door permissions', async () => {
     mockAuthenticatedProfile({
       profile: {
