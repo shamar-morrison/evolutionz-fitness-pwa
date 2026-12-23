@@ -317,7 +317,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg" tooltip="Evolutionz Fitness">
-              <Link data-progress href={homeHref} onClick={handleNavigationClick}>
+              <Link data-progress prefetch={false} href={homeHref} onClick={handleNavigationClick}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
                   EF
                 </div>
@@ -347,7 +347,7 @@ export function AppSidebar() {
                     isActive={isActivePath(pathname, item.href)}
                     tooltip={item.label}
                   >
-                    <Link data-progress href={item.href} onClick={handleNavigationClick}>
+                    <Link data-progress prefetch={false} href={item.href} onClick={handleNavigationClick}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.label}</span>
                     </Link>
@@ -370,7 +370,7 @@ export function AppSidebar() {
                       isActive={isActivePath(pathname, item.href)}
                       tooltip={item.label}
                     >
-                      <Link data-progress href={item.href} onClick={handleNavigationClick}>
+                      <Link data-progress prefetch={false} href={item.href} onClick={handleNavigationClick}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.label}</span>
                       </Link>
@@ -394,7 +394,7 @@ export function AppSidebar() {
                       isActive={isActivePath(pathname, item.href)}
                       tooltip={item.label}
                     >
-                      <Link data-progress href={item.href} onClick={handleNavigationClick}>
+                      <Link data-progress prefetch={false} href={item.href} onClick={handleNavigationClick}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.label}</span>
                       </Link>
@@ -438,7 +438,7 @@ export function AppSidebar() {
                         isActive={isActivePath(pathname, item.href)}
                         tooltip={item.label}
                       >
-                        <Link data-progress href={item.href} onClick={handleNavigationClick}>
+                        <Link data-progress prefetch={false} href={item.href} onClick={handleNavigationClick}>
                           <item.icon className="h-4 w-4" />
                           <span>{item.label}</span>
                         </Link>
