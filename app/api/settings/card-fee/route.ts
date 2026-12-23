@@ -23,7 +23,7 @@ function createErrorResponse(error: string, status: number) {
 
 export async function GET() {
   try {
-    const authResult = await requireAuthenticatedUser()
+    const authResult = await requireAuthenticatedUser({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

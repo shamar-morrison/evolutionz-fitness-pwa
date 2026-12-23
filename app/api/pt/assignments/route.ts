@@ -113,7 +113,7 @@ function validateTrainingPlan(
 
 export async function GET(request: Request) {
   try {
-    const authResult = await requireAuthenticatedProfile()
+    const authResult = await requireAuthenticatedProfile({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

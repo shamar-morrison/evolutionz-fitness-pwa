@@ -207,7 +207,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string; paymentId: string }> },
 ) {
   try {
-    const authResult = await requireAuthenticatedProfile()
+    const authResult = await requireAuthenticatedProfile({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response
