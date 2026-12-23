@@ -25,6 +25,7 @@ import { POST } from '@/app/api/access/unlock/route'
 
 describe('POST /api/access/unlock', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     getSupabaseAdminClientMock.mockReset()
     resetServerAuthMocks()
@@ -68,6 +69,39 @@ describe('POST /api/access/unlock', () => {
       jobId: 'job-123',
       result: { unlocked: true },
     })
+  })
+
+  it.each([
+    ['cancels the unlock', null],
+    ['still reports the timeout when cancelling fails', { message: 'connection lost' }],
+  ])('%s when the door program never picks it up', async (_name, cancelError) => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client, cancelledJobs } = createFakeAccessControlClient({
+      pollResults: [
+        { data: { id: 'job-123', status: 'pending', result: null, error: null }, error: null },
+      ],
+      cancelError,
+    })
+
+    getSupabaseAdminClientMock.mockReturnValue(client)
+    mockAuthenticatedProfile({
+      profile: { id: 'assistant-1', role: 'staff', titles: ['Assistant'] },
+    })
+
+    const responsePromise = POST()
+    await vi.advanceTimersByTimeAsync(11_000)
+    const response = await responsePromise
+
+    expect(response.status).toBe(504)
+    expect(cancelledJobs).toEqual([
+      {
+        id: 'job-123',
+        onlyIfStatus: 'pending',
+        status: 'failed',
+        error: 'Unlock request timed out after 10 seconds.',
+      },
+    ])
   })
 
   it('returns 403 for authenticated staff without door permissions', async () => {

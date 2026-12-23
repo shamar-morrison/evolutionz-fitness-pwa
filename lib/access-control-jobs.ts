@@ -33,6 +33,13 @@ export type AccessControlJobsClient = {
         maybeSingle(): AccessControlQueryResult<AccessControlJob>
       }
     }
+    update(values: { status: 'failed'; error: string; updated_at: string }): {
+      eq(column: 'id', value: string): {
+        eq(column: 'status', value: 'pending'): PromiseLike<{
+          error: AccessControlQueryError | null
+        }>
+      }
+    }
   }
 }
 
@@ -51,6 +58,9 @@ type CreateAndWaitOptions = {
   messages: AccessControlJobMessages
   pollIntervalMs?: number
   maxWaitMs?: number
+  // Stops a job that nobody picked up in time from running later. Leave this off for jobs that must
+  // still reach the door device after a timeout, such as membership date changes.
+  cancelOnTimeout?: boolean
   supabase?: AccessControlJobsClient
 }
 
@@ -77,6 +87,7 @@ async function waitForAccessControlJob(
     messages,
     pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
     maxWaitMs = DEFAULT_MAX_WAIT_MS,
+    cancelOnTimeout = false,
     supabase,
   }: Omit<CreateAndWaitOptions, 'jobType' | 'payload'>,
 ): Promise<AccessControlJobOutcome> {
@@ -119,6 +130,22 @@ async function waitForAccessControlJob(
     await sleep(pollIntervalMs)
   }
 
+  if (cancelOnTimeout) {
+    const { error } = await supabaseClient
+      .from('access_control_jobs')
+      .update({
+        status: 'failed',
+        error: messages.timeoutMessage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', jobId)
+      .eq('status', 'pending')
+
+    if (error) {
+      console.error(`Failed to cancel timed out access control job ${jobId}:`, error.message)
+    }
+  }
+
   return {
     status: 'timeout',
     jobId,
@@ -133,6 +160,7 @@ export async function createAndWaitForAccessControlJob({
   messages,
   pollIntervalMs,
   maxWaitMs,
+  cancelOnTimeout,
   supabase,
 }: CreateAndWaitOptions): Promise<AccessControlJobOutcome> {
   const supabaseClient =
@@ -159,6 +187,7 @@ export async function createAndWaitForAccessControlJob({
     messages,
     pollIntervalMs,
     maxWaitMs,
+    cancelOnTimeout,
     supabase: supabaseClient,
   })
 }

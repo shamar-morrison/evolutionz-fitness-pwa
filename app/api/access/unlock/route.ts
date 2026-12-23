@@ -23,6 +23,7 @@ export async function POST() {
     const job = await createAndWaitForAccessControlJob({
       jobType: 'unlock_door',
       payload: { doorNo: DOOR_NUMBER },
+      cancelOnTimeout: true,
       messages: {
         createErrorPrefix: 'Failed to create unlock job',
         missingJobIdMessage: 'Failed to create unlock job: missing job id in response',
