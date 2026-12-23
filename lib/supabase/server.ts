@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { fetchWithTimeout } from '@/lib/supabase/resilience'
 
 function getSupabaseUrl() {
   const value = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL
@@ -25,6 +26,7 @@ export async function createClient() {
   const cookieStore = await cookies()
 
   return createServerClient(getSupabaseUrl(), getSupabasePublishableKey(), {
+    global: { fetch: fetchWithTimeout },
     cookies: {
       getAll() {
         return cookieStore.getAll()

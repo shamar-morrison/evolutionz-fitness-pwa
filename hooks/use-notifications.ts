@@ -241,6 +241,8 @@ export async function archiveClearableNotifications(profileId: string, role: Use
   }
 }
 
+const ONE_MINUTE_MS = 60_000
+
 export function useNotifications(profileId: string) {
   const queryClient = useQueryClient()
 
@@ -248,14 +250,14 @@ export function useNotifications(profileId: string) {
     queryKey: queryKeys.notifications.all(profileId),
     queryFn: () => fetchNotifications(profileId),
     enabled: Boolean(profileId),
-    staleTime: 0,
+    staleTime: ONE_MINUTE_MS,
   })
 
   const unreadCountQuery = useQuery({
     queryKey: queryKeys.notifications.unreadCount(profileId),
     queryFn: () => fetchUnreadCount(profileId),
     enabled: Boolean(profileId),
-    staleTime: 0,
+    staleTime: ONE_MINUTE_MS,
   })
 
   useEffect(() => {
@@ -277,10 +279,8 @@ export function useNotifications(profileId: string) {
         (payload: NotificationInsertPayload) => {
           const notificationType = getNotificationType(payload.new)
 
+          // Also covers the unread count and archived list, whose keys start with this one.
           void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profileId) })
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications.unreadCount(profileId),
-          })
 
           invalidatePendingApprovalQueries(queryClient, notificationType)
 
@@ -328,13 +328,8 @@ export function useNotifications(profileId: string) {
 
           const notificationType = getNotificationType(payload.new)
 
+          // Also covers the unread count and archived list, whose keys start with this one.
           void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profileId) })
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications.archived(profileId),
-          })
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications.unreadCount(profileId),
-          })
 
           invalidatePendingApprovalQueries(queryClient, notificationType)
         },
@@ -363,7 +358,7 @@ export function useArchivedNotifications(profileId: string, enabled: boolean) {
     queryKey: queryKeys.notifications.archived(profileId),
     queryFn: () => fetchArchivedNotifications(profileId),
     enabled: Boolean(profileId) && enabled,
-    staleTime: 0,
+    staleTime: ONE_MINUTE_MS,
   })
 
   return {

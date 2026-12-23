@@ -23,6 +23,7 @@ vi.mock('@/lib/staff', async () => {
 })
 
 import { config } from '@/proxy'
+import { clearStaffProfileCache } from '@/lib/staff-profile-cache'
 import { updateSession } from '@/lib/supabase/proxy'
 
 function createRequest(pathname: string) {
@@ -30,17 +31,20 @@ function createRequest(pathname: string) {
 }
 
 function mockSupabaseUser(user: { id: string; email: string } | null) {
-  const getUser = vi.fn().mockResolvedValue({
-    data: { user },
+  const getClaims = vi.fn().mockResolvedValue({
+    data: user ? { claims: { sub: user.id, email: user.email } } : null,
+    error: null,
   })
+  const signOut = vi.fn()
 
   createServerClientMock.mockReturnValue({
     auth: {
-      getUser,
+      getClaims,
+      signOut,
     },
   })
 
-  return { getUser }
+  return { getClaims, signOut }
 }
 
 describe('updateSession', () => {
@@ -52,6 +56,7 @@ describe('updateSession', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     readStaffProfileMock.mockReset()
+    clearStaffProfileCache()
     delete process.env.NEXT_PUBLIC_SUPABASE_URL
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   })
@@ -63,12 +68,12 @@ describe('updateSession', () => {
   })
 
   it('redirects unauthenticated page requests to /login', async () => {
-    const { getUser } = mockSupabaseUser(null)
+    const { getClaims } = mockSupabaseUser(null)
 
     const response = await updateSession(createRequest('/dashboard'))
 
     expect(createServerClientMock).toHaveBeenCalledOnce()
-    expect(getUser).toHaveBeenCalledOnce()
+    expect(getClaims).toHaveBeenCalledOnce()
     expect(response.status).toBe(307)
     expect(response.headers.get('location')).toBe('http://localhost/login')
   })
@@ -342,6 +347,70 @@ describe('updateSession', () => {
     const response = await updateSession(createRequest('/members'))
 
     expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe('http://localhost/login')
+  })
+
+  it('reuses the staff profile across page requests within a minute', async () => {
+    mockSupabaseUser({ id: 'user-1', email: 'admin@evolutionzfitness.com' })
+    readStaffProfileMock.mockResolvedValue({ id: 'user-1', role: 'admin', titles: ['Owner'] })
+
+    await updateSession(createRequest('/dashboard'))
+    await updateSession(createRequest('/members'))
+
+    expect(readStaffProfileMock).toHaveBeenCalledOnce()
+  })
+
+  it('shows an unavailable page instead of signing out when Supabase is down', async () => {
+    const { getClaims, signOut } = mockSupabaseUser(null)
+    getClaims.mockResolvedValue({
+      data: null,
+      error: { name: 'AuthRetryableFetchError', status: 522, message: 'timed out' },
+    })
+
+    const response = await updateSession(createRequest('/dashboard'))
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('location')).toBeNull()
+    expect(signOut).not.toHaveBeenCalled()
+    expect((await updateSession(createRequest('/login'))).status).toBe(200)
+  })
+
+  it('shows an unavailable page when the staff profile cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { signOut } = mockSupabaseUser({ id: 'user-1', email: 'admin@evolutionzfitness.com' })
+    readStaffProfileMock.mockRejectedValue(new Error('statement timeout'))
+
+    const response = await updateSession(createRequest('/dashboard'))
+
+    expect(response.status).toBe(503)
+    expect(signOut).not.toHaveBeenCalled()
+  })
+
+  it('keeps refreshed session cookies on the unavailable page', async () => {
+    createServerClientMock.mockImplementation((_url, _key, options) => ({
+      auth: {
+        getClaims: async () => {
+          options.cookies.setAll([{ name: 'sb-session', value: 'refreshed', options: {} }])
+          return { data: null, error: { name: 'AuthRetryableFetchError', status: 522 } }
+        },
+      },
+    }))
+
+    const response = await updateSession(createRequest('/dashboard'))
+
+    expect(response.status).toBe(503)
+    expect(response.cookies.get('sb-session')?.value).toBe('refreshed')
+  })
+
+  it('still redirects to /login when the session token is invalid', async () => {
+    const { getClaims } = mockSupabaseUser(null)
+    getClaims.mockResolvedValue({
+      data: null,
+      error: { name: 'AuthInvalidJwtError', status: 400, message: 'Invalid JWT' },
+    })
+
+    const response = await updateSession(createRequest('/dashboard'))
+
     expect(response.headers.get('location')).toBe('http://localhost/login')
   })
 })

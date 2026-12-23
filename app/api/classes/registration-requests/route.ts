@@ -102,7 +102,7 @@ function getRegistrantRecord(
 
 export async function GET() {
   try {
-    const authResult = await requireAdminUser()
+    const authResult = await requireAdminUser({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

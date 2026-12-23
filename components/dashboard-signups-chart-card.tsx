@@ -55,6 +55,7 @@ export function DashboardSignupsChartCard({
   return (
     <Link
       data-progress
+      prefetch={false}
       href={href}
       className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >

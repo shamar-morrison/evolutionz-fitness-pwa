@@ -75,7 +75,7 @@ function DashboardPageContent() {
         </div>
         {can('members.create') && (
           <Button asChild className="w-full bg-primary text-primary-foreground hover:bg-primary/90 sm:w-auto sm:shrink-0">
-            <Link data-progress href="/members?action=add">
+            <Link data-progress prefetch={false} href="/members?action=add">
               <UserPlus className="h-4 w-4" />
               Add Member
             </Link>

@@ -54,7 +54,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string; sessionId: string }> },
 ) {
   try {
-    const authResult = await requireAuthenticatedUser()
+    const authResult = await requireAuthenticatedUser({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

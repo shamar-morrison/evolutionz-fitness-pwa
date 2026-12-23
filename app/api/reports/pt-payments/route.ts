@@ -22,7 +22,7 @@ function createErrorResponse(error: string, status: number) {
 
 export async function GET(request: Request) {
   try {
-    const authResult = await requireAdminUser()
+    const authResult = await requireAdminUser({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

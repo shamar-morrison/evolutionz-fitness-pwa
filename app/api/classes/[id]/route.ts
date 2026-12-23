@@ -28,7 +28,7 @@ export async function GET(
 ) {
   try {
     // TODO: Centralize shared auth and role checks for class routes if route-level guards are extracted later.
-    const authResult = await requireAuthenticatedUser()
+    const authResult = await requireAuthenticatedUser({ allowCached: true })
 
     if ('response' in authResult) {
       return authResult.response

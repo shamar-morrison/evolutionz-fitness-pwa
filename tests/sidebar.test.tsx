@@ -52,10 +52,12 @@ vi.mock('next/link', () => ({
     children,
     href,
     onClick,
+    prefetch,
     ...props
-  }: React.ComponentProps<'a'> & { href: string }) => (
+  }: React.ComponentProps<'a'> & { href: string; prefetch?: boolean | null }) => (
     <a
       href={href}
+      data-prefetch={String(prefetch)}
       onClick={(event) => {
         event.preventDefault()
         onClick?.(event)
@@ -442,6 +444,21 @@ describe('Sidebar', () => {
     expect(usePendingApprovalCountsMock).toHaveBeenCalledWith(
       expect.objectContaining({ enabled: true }),
     )
+  })
+
+  it('does not prefetch navigation links, since each prefetch triggers an auth and profile lookup', async () => {
+    await act(async () => {
+      root.render(
+        <SidebarProvider>
+          <AppSidebar />
+        </SidebarProvider>,
+      )
+    })
+
+    const links = Array.from(container.querySelectorAll('a[href]'))
+
+    expect(links).toHaveLength(22)
+    expect(links.filter((link) => link.getAttribute('data-prefetch') !== 'false')).toEqual([])
   })
 
   it('navigates to settings from the footer user menu for admins', async () => {
