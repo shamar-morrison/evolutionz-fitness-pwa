@@ -306,6 +306,7 @@ export function MemberPtSection({ memberId }: MemberPtSectionProps) {
                   <div className="space-y-1">
                     <p className="text-muted-foreground text-sm">Trainer</p>
                     <Link
+                      prefetch={false}
                       href={`/staff/${assignment.trainerId}`}
                       className="font-medium hover:underline block"
                     >

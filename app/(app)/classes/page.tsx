@@ -98,7 +98,7 @@ export default function ClassesPage() {
                   value={formatClassDate(classItem.current_period_start)}
                 />
                 <Button asChild variant="outline" className="w-full mt-2">
-                  <Link data-progress href={`/classes/${classItem.id}`}>
+                  <Link data-progress prefetch={false} href={`/classes/${classItem.id}`}>
                     View
                   </Link>
                 </Button>

@@ -194,6 +194,7 @@ export function PtSessionDialog({ sessionId, open, onOpenChange }: PtSessionDial
               <p className="font-medium">
                 <Link
                   data-progress
+                  prefetch={false}
                   href={`/members/${detail.session.memberId}`}
                   className="transition-colors hover:text-primary hover:underline"
                 >
@@ -204,6 +205,7 @@ export function PtSessionDialog({ sessionId, open, onOpenChange }: PtSessionDial
                 Trainer:{' '}
                 <Link
                   data-progress
+                  prefetch={false}
                   href={`/staff/${detail.session.trainerId}`}
                   className="text-foreground transition-colors hover:text-primary hover:underline"
                 >

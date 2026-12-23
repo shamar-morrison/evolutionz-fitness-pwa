@@ -115,7 +115,7 @@ export function TrainerClientsSection({ trainerId }: TrainerClientsSectionProps)
 
                   <div className="mt-auto flex justify-end pt-4">
                     <Button asChild variant="outline" className='min-w-full'>
-                      <Link data-progress href={`/members/${assignment.memberId}`}>
+                      <Link data-progress prefetch={false} href={`/members/${assignment.memberId}`}>
                         View
                       </Link>
                     </Button>

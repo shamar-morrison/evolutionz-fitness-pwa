@@ -94,7 +94,7 @@ function TrainerClientsContent() {
 
                 <div className="flex items-start justify-start lg:justify-end">
                   <Button asChild variant="outline">
-                    <Link data-progress href={`/members/${assignment.memberId}`}>
+                    <Link data-progress prefetch={false} href={`/members/${assignment.memberId}`}>
                       View Details
                     </Link>
                   </Button>

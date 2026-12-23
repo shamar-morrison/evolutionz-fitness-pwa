@@ -142,7 +142,7 @@ export default function MedicalWorkspacePage() {
                   </div>
 
                   <Button asChild variant="outline">
-                    <Link data-progress href={`/medical/${assignment.id}`}>
+                    <Link data-progress prefetch={false} href={`/medical/${assignment.id}`}>
                       View
                     </Link>
                   </Button>
