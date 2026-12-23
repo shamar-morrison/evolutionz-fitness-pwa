@@ -442,7 +442,7 @@ describe('NotificationsPanel', () => {
 
     expect(archiveNotificationMock).toHaveBeenCalledWith('user-1', 'notification-1', 'admin')
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'archived'],
+      queryKey: ['notifications', 'user-1'],
     })
     expect(markNotificationAsReadMock).not.toHaveBeenCalled()
     expect(pushMock).not.toHaveBeenCalled()
@@ -599,7 +599,7 @@ describe('NotificationsPanel', () => {
     expect(container.querySelector('[data-handle-only="true"]')).not.toBeNull()
     expect(clearAllButton.disabled).toBe(true)
     expect(markAllNotificationsAsReadMock).toHaveBeenCalledWith('user-1')
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(2)
+    expect(invalidateQueriesMock).toHaveBeenCalledTimes(1)
   })
 
   it('shows archived notifications in a read-only archived tab', async () => {
@@ -743,9 +743,9 @@ describe('NotificationsPanel', () => {
 
     expect(archiveClearableNotificationsMock).toHaveBeenCalledWith('user-1', 'admin')
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'archived'],
+      queryKey: ['notifications', 'user-1'],
     })
     expect(markAllNotificationsAsReadMock).not.toHaveBeenCalled()
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(3)
+    expect(invalidateQueriesMock).toHaveBeenCalledTimes(1)
   })
 })

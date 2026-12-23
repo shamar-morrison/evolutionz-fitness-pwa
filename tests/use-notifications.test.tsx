@@ -47,6 +47,7 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: createClientMock,
 }))
 
+import { queryKeys } from '@/lib/query-keys'
 import { useNotifications } from '@/hooks/use-notifications'
 
 function TestComponent() {
@@ -87,16 +88,16 @@ function expectNotificationListInvalidation() {
   })
 }
 
-function expectUnreadCountInvalidation() {
-  expect(invalidateQueriesMock).toHaveBeenCalledWith({
-    queryKey: ['notifications', 'user-1', 'unread-count'],
-  })
-}
+// The list key is a prefix of the unread count and archived keys, so refreshing them separately
+// would fetch them twice.
+function expectNoDuplicateNotificationInvalidation() {
+  const notificationKeys = invalidateQueriesMock.mock.calls
+    .map(([filters]) => filters.queryKey as string[])
+    .filter(([scope]) => scope === 'notifications')
 
-function expectArchivedNotificationsInvalidation() {
-  expect(invalidateQueriesMock).toHaveBeenCalledWith({
-    queryKey: ['notifications', 'user-1', 'archived'],
-  })
+  expect(notificationKeys).toEqual([queryKeys.notifications.all('user-1')])
+  expect(queryKeys.notifications.unreadCount('user-1').slice(0, 2)).toEqual(notificationKeys[0])
+  expect(queryKeys.notifications.archived('user-1').slice(0, 2)).toEqual(notificationKeys[0])
 }
 
 describe('useNotifications', () => {
@@ -175,7 +176,7 @@ describe('useNotifications', () => {
     })
 
     expectNotificationListInvalidation()
-    expectUnreadCountInvalidation()
+    expectNoDuplicateNotificationInvalidation()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberEditRequests'],
     })
@@ -193,7 +194,7 @@ describe('useNotifications', () => {
     })
 
     expectNotificationListInvalidation()
-    expectUnreadCountInvalidation()
+    expectNoDuplicateNotificationInvalidation()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberApprovalRequests'],
     })
@@ -211,7 +212,7 @@ describe('useNotifications', () => {
     })
 
     expectNotificationListInvalidation()
-    expectUnreadCountInvalidation()
+    expectNoDuplicateNotificationInvalidation()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberPaymentRequests'],
     })
@@ -229,7 +230,7 @@ describe('useNotifications', () => {
     })
 
     expectNotificationListInvalidation()
-    expectUnreadCountInvalidation()
+    expectNoDuplicateNotificationInvalidation()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberExtensionRequests'],
     })
@@ -286,8 +287,7 @@ describe('useNotifications', () => {
       })
 
       expectNotificationListInvalidation()
-      expectArchivedNotificationsInvalidation()
-      expectUnreadCountInvalidation()
+      expectNoDuplicateNotificationInvalidation()
       expect(invalidateQueriesMock).toHaveBeenCalledWith({
         queryKey: expectedAllKey,
       })

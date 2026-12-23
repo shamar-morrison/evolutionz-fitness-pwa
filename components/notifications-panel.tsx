@@ -98,20 +98,9 @@ export function NotificationsPanel() {
   )
   const isInboxTab = activeTab === 'inbox'
 
-  const invalidateQueries = async ({ includeArchived = false }: { includeArchived?: boolean } = {}) => {
-    const invalidations = [
-      queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profileId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.notifications.unreadCount(profileId) }),
-    ]
-
-    if (includeArchived) {
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.notifications.archived(profileId) }),
-      )
-    }
-
-    await Promise.all(invalidations)
-  }
+  // Also covers the unread count and archived list, whose keys start with this one.
+  const invalidateQueries = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profileId) })
 
   const handleNotificationClick = async (notificationId: string, alreadyRead: boolean) => {
     if (alreadyRead) {
@@ -162,7 +151,7 @@ export function NotificationsPanel() {
 
     try {
       await archiveNotification(profileId, notificationId, profileRole)
-      await invalidateQueries({ includeArchived: true })
+      await invalidateQueries()
     } catch (notificationError) {
       toast({
         title: 'Archive failed',
@@ -182,7 +171,7 @@ export function NotificationsPanel() {
 
     try {
       await archiveClearableNotifications(profileId, profileRole)
-      await invalidateQueries({ includeArchived: true })
+      await invalidateQueries()
     } catch (notificationError) {
       toast({
         title: 'Clear all failed',
