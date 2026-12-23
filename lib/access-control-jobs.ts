@@ -33,6 +33,13 @@ export type AccessControlJobsClient = {
         maybeSingle(): AccessControlQueryResult<AccessControlJob>
       }
     }
+    update(values: { status: 'failed'; error: string; updated_at: string }): {
+      eq(column: 'id', value: string): {
+        eq(column: 'status', value: 'pending'): PromiseLike<{
+          error: AccessControlQueryError | null
+        }>
+      }
+    }
   }
 }
 
@@ -51,6 +58,9 @@ type CreateAndWaitOptions = {
   messages: AccessControlJobMessages
   pollIntervalMs?: number
   maxWaitMs?: number
+  // Stops a job that nobody picked up from running after this call has given up on it. Leave this off
+  // for jobs that must still reach the door device late, such as membership date changes.
+  cancelIfUnclaimed?: boolean
   supabase?: AccessControlJobsClient
 }
 
@@ -71,6 +81,26 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+async function cancelUnclaimedJob(
+  supabase: AccessControlJobsClient,
+  jobId: string,
+  reason: string,
+) {
+  try {
+    const { error } = await supabase
+      .from('access_control_jobs')
+      .update({ status: 'failed', error: reason, updated_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .eq('status', 'pending')
+
+    if (error) {
+      throw new Error(error.message)
+    }
+  } catch (error) {
+    console.error(`Failed to cancel access control job ${jobId}:`, error)
+  }
+}
+
 async function waitForAccessControlJob(
   jobId: string,
   {
@@ -78,7 +108,7 @@ async function waitForAccessControlJob(
     pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
     maxWaitMs = DEFAULT_MAX_WAIT_MS,
     supabase,
-  }: Omit<CreateAndWaitOptions, 'jobType' | 'payload'>,
+  }: Omit<CreateAndWaitOptions, 'jobType' | 'payload' | 'cancelIfUnclaimed'>,
 ): Promise<AccessControlJobOutcome> {
   const supabaseClient =
     supabase ?? (getSupabaseAdminClient() as unknown as AccessControlJobsClient)
@@ -133,6 +163,7 @@ export async function createAndWaitForAccessControlJob({
   messages,
   pollIntervalMs,
   maxWaitMs,
+  cancelIfUnclaimed = false,
   supabase,
 }: CreateAndWaitOptions): Promise<AccessControlJobOutcome> {
   const supabaseClient =
@@ -155,10 +186,24 @@ export async function createAndWaitForAccessControlJob({
     throw new Error(messages.missingJobIdMessage)
   }
 
-  return waitForAccessControlJob(job.id, {
-    messages,
-    pollIntervalMs,
-    maxWaitMs,
-    supabase: supabaseClient,
-  })
+  try {
+    const outcome = await waitForAccessControlJob(job.id, {
+      messages,
+      pollIntervalMs,
+      maxWaitMs,
+      supabase: supabaseClient,
+    })
+
+    if (cancelIfUnclaimed && outcome.status === 'timeout') {
+      await cancelUnclaimedJob(supabaseClient, job.id, messages.timeoutMessage)
+    }
+
+    return outcome
+  } catch (error) {
+    if (cancelIfUnclaimed) {
+      await cancelUnclaimedJob(supabaseClient, job.id, messages.failedJobMessage)
+    }
+
+    throw error
+  }
 }

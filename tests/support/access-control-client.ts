@@ -22,6 +22,7 @@ type JobRecord = {
 type CreateFakeAccessControlClientOptions = {
   insertResult?: QueryResult<{ id: string }>
   pollResults?: QueryResult<JobRecord>[]
+  cancelError?: QueryError | null
 }
 
 export function createFakeAccessControlClient({
@@ -40,8 +41,10 @@ export function createFakeAccessControlClient({
       error: null,
     },
   ],
+  cancelError = null,
 }: CreateFakeAccessControlClientOptions = {}) {
   const insertedJobs: Array<{ type: string; payload: unknown }> = []
+  const cancelledJobs: Array<{ id: string; onlyIfStatus: string; status: string; error: string }> = []
   let pollIndex = 0
 
   const client: AccessControlJobsClient = {
@@ -82,6 +85,24 @@ export function createFakeAccessControlClient({
             },
           }
         },
+        update(values) {
+          return {
+            eq(_idColumn, id) {
+              return {
+                eq(_statusColumn, onlyIfStatus) {
+                  cancelledJobs.push({
+                    id,
+                    onlyIfStatus,
+                    status: values.status,
+                    error: values.error,
+                  })
+
+                  return Promise.resolve({ error: cancelError })
+                },
+              }
+            },
+          }
+        },
       }
     },
   }
@@ -89,5 +110,6 @@ export function createFakeAccessControlClient({
   return {
     client,
     insertedJobs,
+    cancelledJobs,
   }
 }
