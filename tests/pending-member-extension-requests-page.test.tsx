@@ -26,6 +26,15 @@ const {
   useMemberExtensionRequestsMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -184,18 +193,10 @@ describe('PendingMemberExtensionRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberExtensionRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['members', 'all'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['members', 'detail', 'member-1'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['dashboard', 'stats'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['dashboard', 'expiring-members'],
-    })
+    expect(memberCacheMocks.refreshChangedMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+    )
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'admin-1'],
     })

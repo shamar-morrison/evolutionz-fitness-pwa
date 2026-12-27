@@ -36,6 +36,15 @@ const {
   usePermissionsMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -637,21 +646,10 @@ describe('AddMemberModal', () => {
     })
     expect(createMemberApprovalRequestMock).not.toHaveBeenCalled()
     expect(uploadMemberPhotoMock).toHaveBeenCalledWith('member-1', compressedPhoto)
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['members', 'all'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['cards', 'available'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['dashboard', 'stats'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['dashboard', 'recent-members'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['dashboard', 'expiring-members'],
-    })
+    expect(memberCacheMocks.refreshNewMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+    )
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Member created',
       description: 'EF-01 Jane Doe was created successfully.',
@@ -766,10 +764,7 @@ describe('AddMemberModal', () => {
       cardCode: 'N39',
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['cards', 'manual-create'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['cards', 'available'],
+      queryKey: ['cards'],
     })
     expect(container.querySelector('#manual-card-number')).toBeNull()
 
@@ -817,9 +812,7 @@ describe('AddMemberModal', () => {
     await flushAsyncWork()
 
     expect(container.querySelector('#manual-card-number')).not.toBeNull()
-    expect(invalidateQueriesMock).not.toHaveBeenCalledWith({
-      queryKey: ['cards', 'manual-create'],
-    })
+    expect(invalidateQueriesMock).not.toHaveBeenCalled()
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Card creation failed',
       description: 'A card with this number already exists.',

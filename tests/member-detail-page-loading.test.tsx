@@ -34,6 +34,13 @@ const {
   useMemberMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,

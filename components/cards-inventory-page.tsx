@@ -102,10 +102,6 @@ export function CardsInventoryPage() {
     }
   }, [currentPage, totalPages])
 
-  const handleAddCardSuccess = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.cards.inventory })
-  }
-
   const handleClearSearch = useCallback(() => {
     setSearch('')
     setCurrentPage(0)
@@ -123,10 +119,7 @@ export function CardsInventoryPage() {
     try {
       await decommissionInventoryCard(card.cardNo)
       setSelectedCard(null)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.inventory }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-      ])
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cards.all })
       toast({
         title: 'Card decommissioned',
         description: `${card.cardNo} is no longer assignable.`,
@@ -297,7 +290,6 @@ export function CardsInventoryPage() {
       <AddAccessCardModal
         open={isAddCardModalOpen}
         onOpenChange={setIsAddCardModalOpen}
-        onSuccess={handleAddCardSuccess}
         createCardAction={createInventoryCard}
       />
 

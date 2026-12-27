@@ -60,6 +60,7 @@ import {
   getAllowedDurationsForMemberType,
   isCardlessMemberType,
 } from '@/lib/member-type-utils'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from '@/hooks/use-toast'
 import type { Member, MemberGender } from '@/types'
@@ -608,13 +609,7 @@ export function EditMemberModal({
       }
 
       handleOpenChange(false)
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-      ])
+      void refreshChangedMember(queryClient, member.id)
       onSuccess?.()
 
       toast({

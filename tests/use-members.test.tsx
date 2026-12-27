@@ -38,6 +38,15 @@ type MembersInsertPayload = {
 
 let insertCallback: ((payload: MembersInsertPayload) => void) | null = null
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   keepPreviousData: keepPreviousDataToken,
   useQuery: useQueryMock,
@@ -204,15 +213,61 @@ describe('useMembers', () => {
     expect(channelMock.on).toHaveBeenCalledTimes(1)
   })
 
-  it('invalidates members query when an insert event is received', async () => {
-    await renderComponent(root)
-    await emitInsert()
-
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['members', 'all'],
+  describe('when members are inserted', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['member-picker'],
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function waitForBatch() {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000)
+      })
+    }
+
+    it('adds one new member without reloading the list', async () => {
+      await renderComponent(root)
+      await emitInsert({ new: { id: 'member-9' } })
+      expect(memberCacheMocks.refreshNewMember).not.toHaveBeenCalled()
+
+      await waitForBatch()
+
+      expect(memberCacheMocks.refreshNewMember).toHaveBeenCalledTimes(1)
+      expect(memberCacheMocks.refreshNewMember).toHaveBeenCalledWith(expect.anything(), 'member-9')
+      expect(memberCacheMocks.reloadAllMembers).not.toHaveBeenCalled()
+    })
+
+    it('reloads the list one time when several members arrive together', async () => {
+      await renderComponent(root)
+      await emitInsert({ new: { id: 'member-8' } })
+      await emitInsert({ new: { id: 'member-9' } })
+      await waitForBatch()
+
+      expect(memberCacheMocks.reloadAllMembers).toHaveBeenCalledTimes(1)
+      expect(memberCacheMocks.refreshNewMember).not.toHaveBeenCalled()
+    })
+
+    it('reloads the list when the event does not say which member was added', async () => {
+      await renderComponent(root)
+      await emitInsert()
+      await waitForBatch()
+
+      expect(memberCacheMocks.reloadAllMembers).toHaveBeenCalledTimes(1)
+    })
+
+    it('still applies a waiting insert when the page is left', async () => {
+      await renderComponent(root)
+      await emitInsert({ new: { id: 'member-9' } })
+
+      await act(async () => {
+        root.render(null)
+      })
+      await waitForBatch()
+
+      expect(memberCacheMocks.refreshNewMember).toHaveBeenCalledTimes(1)
     })
   })
 

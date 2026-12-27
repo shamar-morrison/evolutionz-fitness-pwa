@@ -49,6 +49,7 @@ import {
   isMemberType,
   memberTypeRequiresCard,
 } from '@/lib/member-type-utils'
+import { refreshNewMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberType } from '@/types'
 
@@ -491,14 +492,7 @@ export function AddMemberModal({ open, onOpenChange, onSuccess }: AddMemberModal
       }
 
       handleOpenChange(false)
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.recentMembers }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-      ])
+      void refreshNewMember(queryClient, createdMember.id)
       onSuccess?.()
       toast({
         title: 'Member created',

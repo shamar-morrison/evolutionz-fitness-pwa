@@ -26,6 +26,7 @@ import {
   MEMBER_PAUSE_ALLOWED_DURATIONS,
 } from '@/lib/member-pause'
 import { formatAccessDate, formatDateInputDisplay, getMemberDurationDays } from '@/lib/member-access-time'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { Member } from '@/types'
 import type { MemberDurationValue } from '@/lib/member-access-time'
@@ -111,10 +112,7 @@ export function PauseMembershipDialog({
         })
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
           queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
         ])
         onOpenChange(false)
         toast({
@@ -127,13 +125,7 @@ export function PauseMembershipDialog({
       const result = await pauseMemberMembership(member.id, {
         duration_days: durationDays,
       })
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-      ])
+      await refreshChangedMember(queryClient, member.id)
       onOpenChange(false)
       toast({
         title: 'Membership paused',

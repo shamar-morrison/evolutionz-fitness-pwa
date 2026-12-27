@@ -56,6 +56,7 @@ import {
   resumePausedMemberMembership,
 } from '@/lib/member-pause-requests'
 import { isMemberPauseEligible } from '@/lib/member-pause'
+import { refreshChangedMember, removeDeletedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from '@/hooks/use-toast'
 import { useBackLink } from '@/hooks/use-back-link'
@@ -148,35 +149,6 @@ export default function MemberDetailPage() {
     | 'delete-member'
   >(null)
 
-  const invalidateMemberQueries = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
-    ])
-
-  const invalidateMemberAndCardQueries = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-    ])
-
-  const invalidateDeletedMemberQueries = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.recentMembers }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-    ])
-
   const handleSuspendToggle = async () => {
     if (!member) return
 
@@ -190,7 +162,7 @@ export default function MemberDetailPage() {
       }
 
       setActiveDialog(null)
-      void invalidateMemberQueries()
+      void refreshChangedMember(queryClient, member.id)
     } catch (error) {
       toast({
         title: member.status === 'Suspended' ? 'Reactivation failed' : 'Suspension failed',
@@ -211,7 +183,7 @@ export default function MemberDetailPage() {
     try {
       await unassignMemberCard(member, { decommission })
       setActiveDialog(null)
-      void invalidateMemberAndCardQueries()
+      void refreshChangedMember(queryClient, member.id, { cardsChanged: true })
     } catch (error) {
       toast({
         title: 'Card unassign failed',
@@ -232,7 +204,7 @@ export default function MemberDetailPage() {
     try {
       await reportMemberCardLost(member)
       setActiveDialog(null)
-      void invalidateMemberQueries()
+      void refreshChangedMember(queryClient, member.id, { cardsChanged: true })
     } catch (error) {
       console.error('Failed to report member card lost:', error)
       toast({
@@ -254,7 +226,7 @@ export default function MemberDetailPage() {
     try {
       await recoverMemberCard(member)
       setActiveDialog(null)
-      void invalidateMemberQueries()
+      void refreshChangedMember(queryClient, member.id, { cardsChanged: true })
     } catch (error) {
       console.error('Failed to recoverr member card:', error)
       toast({
@@ -338,7 +310,7 @@ export default function MemberDetailPage() {
     try {
       const result = await deleteMember(member.id)
       setActiveDialog(null)
-      await invalidateDeletedMemberQueries()
+      await removeDeletedMember(queryClient, member.id)
       toast({
         title: 'Member deleted',
         description:
@@ -366,7 +338,7 @@ export default function MemberDetailPage() {
 
     try {
       const result = await resumePausedMemberMembership(member.activePause.id)
-      await invalidateMemberQueries()
+      await refreshChangedMember(queryClient, member.id)
       toast({
         title: 'Pause ended',
         description:
@@ -394,8 +366,6 @@ export default function MemberDetailPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
       ])
       toast({
         title: 'Request submitted',

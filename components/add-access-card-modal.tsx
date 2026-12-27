@@ -102,10 +102,7 @@ export function AddAccessCardModal({
       onSuccess?.(createdCard)
       resetModalState()
       onOpenChange(false)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.manualCreate }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-      ])
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cards.all })
       toast({
         title: 'Card added',
         description: `${formatAvailableAccessCardLabel(createdCard)} is now available.`,

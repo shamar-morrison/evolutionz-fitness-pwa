@@ -41,7 +41,7 @@ import {
 } from '@/lib/member-access-time'
 import { assignMemberCard } from '@/lib/member-actions'
 import { buildMemberDisplayName } from '@/lib/member-name'
-import { queryKeys } from '@/lib/query-keys'
+import { refreshChangedMember } from '@/lib/member-cache'
 import type { Member } from '@/types'
 
 type AssignCardModalProps = {
@@ -234,12 +234,7 @@ export function AssignCardModal({
 
       resetModalState()
       onOpenChange(false)
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-      ])
+      void refreshChangedMember(queryClient, member.id, { cardsChanged: true })
       onSuccess?.()
       toast({
         title: 'Card assigned',

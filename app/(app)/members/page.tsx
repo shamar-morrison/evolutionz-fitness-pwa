@@ -32,7 +32,7 @@ import {
   MEMBERS_LIST_STATUS_OPTIONS,
   type MembersListStatusFilter,
 } from '@/lib/member-list-status-filter'
-import { queryKeys } from '@/lib/query-keys'
+import { reloadAllMembers } from '@/lib/member-cache'
 import { isFrontDeskStaff } from '@/lib/staff'
 import { RefreshCw, Search, UserPlus, X } from 'lucide-react'
 import type { MemberType } from '@/types'
@@ -146,13 +146,7 @@ function MembersPageContent() {
         title: 'Members synced',
         description: `Sync complete — ${summary.membersAdded} new members added, ${summary.membersUpdated} members updated.`,
       })
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.recentMembers }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      ])
+      void reloadAllMembers(queryClient)
     } catch (syncError) {
       toast({
         title: 'Sync failed',

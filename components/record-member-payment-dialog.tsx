@@ -45,6 +45,7 @@ import {
   createMemberPaymentRequest,
 } from '@/lib/member-payment-requests'
 import { recordPtPayment } from '@/lib/pt-payments'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type {
   Member,
@@ -230,9 +231,8 @@ export function RecordMemberPaymentDialog({
   const invalidateDirectPaymentQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.memberPayments.member(member.id) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
+      // A membership payment can also change the member's type.
+      refreshChangedMember(queryClient, member.id),
     ])
   }
 

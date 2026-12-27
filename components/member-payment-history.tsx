@@ -29,6 +29,7 @@ import {
   MEMBER_PAYMENTS_PAGE_SIZE,
 } from '@/lib/member-payments'
 import { deletePtPayment, type PtPaymentHistoryItem } from '@/lib/pt-payments'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import {
   formatPaymentMethodLabel,
@@ -127,9 +128,7 @@ export function MemberPaymentHistory({ memberId, memberEmail = null }: MemberPay
         // Deleting a membership payment can also change the member's type.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.memberPayments.member(memberId) }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
+          refreshChangedMember(queryClient, memberId),
         ])
       } else if (ptPaymentToDelete) {
         await deletePtPayment(ptPaymentToDelete.id)

@@ -19,6 +19,7 @@ import {
   getMemberDurationLabel,
   getMemberDurationValueFromLabel,
 } from '@/lib/member-access-time'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberEditRequest } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -196,11 +197,9 @@ export function PendingMemberEditRequestsPage() {
       const invalidations = [
         queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(request.memberId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
+        action === 'approve'
+          ? refreshChangedMember(queryClient, request.memberId)
+          : queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(request.memberId) }),
       ]
 
       if (profile?.id) {
