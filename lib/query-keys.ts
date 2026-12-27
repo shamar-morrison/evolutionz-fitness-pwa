@@ -3,6 +3,7 @@ export const queryKeys = {
     quota: ['email', 'quota'] as const,
   },
   dashboard: {
+    all: ['dashboard'] as const,
     stats: ['dashboard', 'stats'] as const,
     recentMembers: ['dashboard', 'recent-members'] as const,
     expiringMembers: ['dashboard', 'expiring-members'] as const,
@@ -13,6 +14,7 @@ export const queryKeys = {
   members: {
     all: ['members', 'all'] as const,
     detail: (id: string) => ['members', 'detail', id] as const,
+    allEvents: (id: string) => ['members', 'events', id] as const,
     events: (id: string, page: number) => ['members', 'events', id, page] as const,
   },
   memberPicker: {
@@ -138,9 +140,9 @@ export const queryKeys = {
       ['reports', 'overall-revenue', from, to] as const,
   },
   cards: {
+    all: ['cards'] as const,
     available: ['cards', 'available'] as const,
     inventory: ['cards', 'inventory'] as const,
-    manualCreate: ['cards', 'manual-create'] as const,
   },
   doorHistory: {
     byDate: (date: string) => ['doorHistory', date] as const,

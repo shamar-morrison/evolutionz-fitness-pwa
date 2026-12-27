@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { queryKeys } from '@/lib/query-keys'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 const {
   invalidateQueriesMock,
@@ -270,7 +271,8 @@ describe('PendingApprovalsPageContent loading wiring', () => {
     })
 
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.notifications.archived('admin-1'),
+      queryKey: queryKeys.notifications.all('admin-1'),
     })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
   })
 })

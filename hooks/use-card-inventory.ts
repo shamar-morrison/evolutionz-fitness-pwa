@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchCardInventory } from '@/lib/card-inventory'
+import { KEEP_UNUSED_QUERY_MS } from '@/lib/query-cache-times'
 import { queryKeys } from '@/lib/query-keys'
 import type { CardInventoryItem } from '@/types'
 
@@ -13,6 +14,7 @@ export function useCardInventory() {
     queryKey: queryKeys.cards.inventory,
     queryFn: fetchCardInventory,
     staleTime: CARD_INVENTORY_STALE_TIME_MS,
+    gcTime: KEEP_UNUSED_QUERY_MS,
   })
 
   return {

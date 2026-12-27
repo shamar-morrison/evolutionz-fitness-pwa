@@ -14,6 +14,7 @@ import {
   isMemberExtensionEligible,
 } from '@/lib/member-extension'
 import { formatAccessDate } from '@/lib/member-access-time'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -50,22 +51,14 @@ export function PendingMemberExtensionRequestsPage() {
       const invalidations = [
         queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.pending }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
+        action === 'approve'
+          ? refreshChangedMember(queryClient, memberId)
+          : queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
       ]
 
       if (profile?.id) {
         invalidations.push(
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-        )
-        invalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications.unreadCount(profile.id),
-          }),
         )
       }
 

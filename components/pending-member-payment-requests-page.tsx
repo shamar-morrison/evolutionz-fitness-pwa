@@ -9,6 +9,7 @@ import { useMemberPaymentRequests } from '@/hooks/use-member-payment-requests'
 import { toast } from '@/hooks/use-toast'
 import { MEMBER_PAYMENT_METHOD_OPTIONS } from '@/lib/member-payments'
 import { reviewMemberPaymentRequest } from '@/lib/member-payment-requests'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberPaymentRequest } from '@/types'
 import { MemberPaymentReceiptPreviewDialog } from '@/components/member-payment-receipt-preview-dialog'
@@ -92,21 +93,15 @@ export function PendingMemberPaymentRequestsPage() {
       const invalidations = [
         queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.pending }),
         queryClient.invalidateQueries({ queryKey: queryKeys.memberPayments.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(request.memberId) }),
+        action === 'approve'
+          ? refreshChangedMember(queryClient, request.memberId)
+          : queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(request.memberId) }),
       ]
 
       if (profile?.id) {
         invalidations.push(
           queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-        )
-        invalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.notifications.unreadCount(profile.id),
-          }),
         )
       }
 

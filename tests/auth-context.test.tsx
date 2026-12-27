@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,10 +13,20 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: createClientMock,
 }))
 
-import { AuthProvider, useAuth } from '@/contexts/auth-context'
+import { AuthProvider as AppAuthProvider, useAuth } from '@/contexts/auth-context'
 import { RoleGuard } from '@/components/role-guard'
 import { STAFF_PROFILE_SELECT } from '@/lib/staff'
 import type { Profile } from '@/types'
+
+let queryClient: QueryClient
+
+function AuthProvider({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppAuthProvider>{children}</AppAuthProvider>
+    </QueryClientProvider>
+  )
+}
 
 type SessionUser = {
   id: string
@@ -184,6 +195,7 @@ describe('AuthProvider', () => {
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
+    queryClient = new QueryClient()
   })
 
   afterEach(async () => {
@@ -191,6 +203,7 @@ describe('AuthProvider', () => {
       root.unmount()
     })
 
+    queryClient.clear()
     container.remove()
     document.body.innerHTML = ''
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -379,5 +392,73 @@ describe('AuthProvider', () => {
     expect(readGuardText(container, 'role-guard')).toBe('visible')
     expect(readGuardText(container, 'permission-guard')).toBe('visible')
     expect(supabase.client.from).toHaveBeenCalledTimes(1)
+  })
+
+  describe('saved data on a shared computer', () => {
+    const firstUser = createProfile()
+    const secondUser = createProfile({ id: 'user-2', email: 'second@evolutionzfitness.com' })
+    const createSession = ({ id, email }: Profile) => ({ user: { id, email } })
+    let supabase: ReturnType<typeof createSupabaseBrowserClient>
+    let closeScreen: () => void
+
+    beforeEach(async () => {
+      supabase = createSupabaseBrowserClient({
+        session: createSession(firstUser),
+        profiles: [firstUser, secondUser],
+      })
+      createClientMock.mockReturnValue(supabase.client)
+
+      await act(async () => {
+        root.render(
+          <AuthProvider>
+            <AuthHarness />
+          </AuthProvider>,
+        )
+      })
+      await flushAsyncWork()
+
+      queryClient.setQueryData(['on-screen'], 'first user')
+      queryClient.setQueryData(['earlier-screen'], 'first user')
+      closeScreen = new QueryObserver(queryClient, {
+        queryKey: ['on-screen'],
+        staleTime: Infinity,
+      }).subscribe(() => {})
+    })
+
+    afterEach(() => closeScreen())
+
+    async function emit(event: string, session: SessionLike) {
+      await act(async () => {
+        await supabase.emitAuthStateChange(event, session)
+      })
+      await flushAsyncWork()
+    }
+
+    it('is kept while the same person stays signed in', async () => {
+      await emit('TOKEN_REFRESHED', createSession(firstUser))
+
+      expect(queryClient.getQueryData(['on-screen'])).toBe('first user')
+      expect(queryClient.getQueryData(['earlier-screen'])).toBe('first user')
+    })
+
+    it('is dropped on sign out, except for the page being left', async () => {
+      await emit('SIGNED_OUT', null)
+
+      expect(queryClient.getQueryData(['on-screen'])).toBe('first user')
+      expect(queryClient.getQueryData(['earlier-screen'])).toBeUndefined()
+    })
+
+    it.each([
+      ['after a sign out', true],
+      ['without a sign out, such as from another tab', false],
+    ])('is all dropped when someone else signs in %s', async (_case, signsOutFirst) => {
+      if (signsOutFirst) {
+        await emit('SIGNED_OUT', null)
+      }
+
+      await emit('SIGNED_IN', createSession(secondUser))
+
+      expect(queryClient.getQueryCache().getAll()).toEqual([])
+    })
   })
 })

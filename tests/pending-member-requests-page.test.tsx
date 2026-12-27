@@ -28,6 +28,15 @@ const {
   useMemberApprovalRequestsMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -151,6 +160,7 @@ vi.mock('@/components/ui/select', async () => {
 
 import { PendingMemberRequestsPage } from '@/components/pending-member-requests-page'
 import type { MemberApprovalRequest } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createRequest(overrides: Partial<MemberApprovalRequest> = {}): MemberApprovalRequest {
   return {
@@ -318,6 +328,10 @@ describe('PendingMemberRequestsPage', () => {
   })
 
   it('approves the request with the selected card only and invalidates the related queries', async () => {
+    reviewMemberApprovalRequestMock.mockResolvedValueOnce({
+      request: { ...createRequest(), memberId: 'member-9' },
+    })
+
     await act(async () => {
       root.render(<PendingMemberRequestsPage />)
     })
@@ -333,18 +347,15 @@ describe('PendingMemberRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberApprovalRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberApprovalRequests', 'pending'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['members', 'all'],
-    })
+    expect(memberCacheMocks.refreshNewMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-9',
+    )
+    expect(memberCacheMocks.reloadAllMembers).not.toHaveBeenCalled()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Member approved',
     })
@@ -368,6 +379,9 @@ describe('PendingMemberRequestsPage', () => {
       description:
         'Member was approved and provisioned successfully, but the request record could not be fully updated. Please verify the member details manually.',
     })
+    // This response does not say which member was created.
+    expect(memberCacheMocks.reloadAllMembers).toHaveBeenCalledTimes(1)
+    expect(memberCacheMocks.refreshNewMember).not.toHaveBeenCalled()
   })
 
   it('denies the request and invalidates the notification queries', async () => {
@@ -382,12 +396,12 @@ describe('PendingMemberRequestsPage', () => {
       status: 'denied',
       review_note: null,
     })
+    expect(memberCacheMocks.refreshNewMember).not.toHaveBeenCalled()
+    expect(memberCacheMocks.reloadAllMembers).not.toHaveBeenCalled()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Member request denied',
     })

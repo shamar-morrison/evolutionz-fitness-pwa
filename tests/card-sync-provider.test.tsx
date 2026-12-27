@@ -93,7 +93,7 @@ describe('CardSyncProvider', () => {
     })
   }
 
-  it('updates one loading toast to success and invalidates available cards', async () => {
+  it('updates one loading toast to success and invalidates every card list', async () => {
     const deferred = createDeferred<number>()
     syncAvailableAccessCardsMock.mockReturnValueOnce(deferred.promise)
     await renderProvider()
@@ -117,7 +117,7 @@ describe('CardSyncProvider', () => {
       id: 'card-sync',
       description: 'Sync complete — 12 cards synced',
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: queryKeys.cards.available })
+    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: queryKeys.cards.all })
   })
 
   it('updates the loading toast to the existing error message', async () => {

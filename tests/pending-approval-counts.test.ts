@@ -48,6 +48,7 @@ describe('pending approval counts helpers', () => {
     await expect(fetchPendingApprovalCounts()).resolves.toEqual(pendingApprovalCountsPayload)
     expect(fetchMock).toHaveBeenCalledWith('/api/pending-approval-counts', {
       method: 'GET',
+      cache: 'no-store',
     })
   })
 

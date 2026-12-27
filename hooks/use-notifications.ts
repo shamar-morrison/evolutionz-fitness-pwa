@@ -38,34 +38,25 @@ function getNotificationType(row: NotificationRealtimeRow | null): Notification[
   return typeof row?.type === 'string' ? (row.type as Notification['type']) : null
 }
 
+// Each key also covers the pending and personal lists, whose keys start with it.
 function invalidatePendingApprovalQueries(
   queryClient: QueryClient,
   notificationType: Notification['type'] | null,
 ) {
   if (notificationType === 'reschedule_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.rescheduleRequests.all })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.rescheduleRequests.pending })
   }
 
   if (notificationType === 'member_edit_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.memberEditRequests.pending,
-    })
   }
 
   if (notificationType === 'member_create_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.memberApprovalRequests.pending,
-    })
   }
 
   if (notificationType === 'member_payment_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.memberPaymentRequests.pending,
-    })
   }
 
   if (
@@ -73,30 +64,18 @@ function invalidatePendingApprovalQueries(
     notificationType === 'class_registration_removal_request'
   ) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.classRegistrationRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.classRegistrationRequests.pending,
-    })
   }
 
   if (notificationType === 'member_extension_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.memberExtensionRequests.pending,
-    })
   }
 
   if (notificationType === 'member_pause_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.memberPauseRequests.pending,
-    })
   }
 
   if (notificationType === 'status_change_request') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.sessionUpdateRequests.all })
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.sessionUpdateRequests.pending,
-    })
   }
 }
 
@@ -289,9 +268,13 @@ export function useNotifications(profileId: string) {
             notificationType === 'reschedule_approved' ||
             notificationType === 'reschedule_denied'
           ) {
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.rescheduleRequests.mine(profileId),
-            })
+            // A request already refreshed every list of this kind above.
+            if (notificationType !== 'reschedule_request') {
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.rescheduleRequests.mine(profileId),
+              })
+            }
+
             void queryClient.invalidateQueries({
               queryKey: queryKeys.ptScheduling.sessions({}),
               exact: false,
@@ -303,9 +286,13 @@ export function useNotifications(profileId: string) {
             notificationType === 'status_change_approved' ||
             notificationType === 'status_change_denied'
           ) {
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.sessionUpdateRequests.mine(profileId),
-            })
+            // A request already refreshed every list of this kind above.
+            if (notificationType !== 'status_change_request') {
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.sessionUpdateRequests.mine(profileId),
+              })
+            }
+
             void queryClient.invalidateQueries({
               queryKey: queryKeys.ptScheduling.sessions({}),
               exact: false,

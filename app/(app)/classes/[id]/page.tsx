@@ -274,23 +274,8 @@ export default function ClassDetailPage() {
     : null
 
   const invalidateClassQueries = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.classes.detail(classId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.classes.all,
-        exact: false,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.classes.registrations(classId, ''),
-        exact: false,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ['classes', 'sessions', classId],
-        exact: false,
-      }),
-    ])
+    // Covers this class's detail, registrations and sessions, whose keys start with this one.
+    await queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
   }
 
   const invalidateTrainerQueries = async () => {
@@ -632,19 +617,7 @@ export default function ClassDetailPage() {
 
     try {
       await updateClassPeriodStart(classId, periodStart)
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.classes.detail(classId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.classes.all,
-          exact: false,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ['classes', 'sessions', classId],
-          exact: false,
-        }),
-      ])
+      await invalidateClassQueries()
       setShowPeriodDialog(false)
       toast({
         title: 'Billing period updated',

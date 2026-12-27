@@ -49,6 +49,7 @@ vi.mock('@/lib/supabase/client', () => ({
 
 import { queryKeys } from '@/lib/query-keys'
 import { useNotifications } from '@/hooks/use-notifications'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function TestComponent() {
   useNotifications('user-1')
@@ -180,9 +181,6 @@ describe('useNotifications', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberEditRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberEditRequests', 'pending'],
-    })
   })
 
   it('invalidates member approval request queries when a member create notification arrives', async () => {
@@ -197,9 +195,6 @@ describe('useNotifications', () => {
     expectNoDuplicateNotificationInvalidation()
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberApprovalRequests'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberApprovalRequests', 'pending'],
     })
   })
 
@@ -216,9 +211,6 @@ describe('useNotifications', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberPaymentRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberPaymentRequests', 'pending'],
-    })
   })
 
   it('invalidates member extension request queries when a member extension notification arrives', async () => {
@@ -234,45 +226,36 @@ describe('useNotifications', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberExtensionRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberExtensionRequests', 'pending'],
-    })
   })
 
   it.each([
     {
       notificationType: 'member_create_request',
       expectedAllKey: ['memberApprovalRequests'],
-      expectedPendingKey: ['memberApprovalRequests', 'pending'],
     },
     {
       notificationType: 'member_edit_request',
       expectedAllKey: ['memberEditRequests'],
-      expectedPendingKey: ['memberEditRequests', 'pending'],
     },
     {
       notificationType: 'member_payment_request',
       expectedAllKey: ['memberPaymentRequests'],
-      expectedPendingKey: ['memberPaymentRequests', 'pending'],
     },
     {
       notificationType: 'member_extension_request',
       expectedAllKey: ['memberExtensionRequests'],
-      expectedPendingKey: ['memberExtensionRequests', 'pending'],
     },
     {
       notificationType: 'reschedule_request',
       expectedAllKey: ['reschedule-requests'],
-      expectedPendingKey: ['reschedule-requests', 'pending'],
     },
     {
       notificationType: 'status_change_request',
       expectedAllKey: ['session-update-requests'],
-      expectedPendingKey: ['session-update-requests', 'pending'],
     },
   ])(
     'invalidates the correct pending queries when an archived $notificationType notification update arrives',
-    async ({ notificationType, expectedAllKey, expectedPendingKey }) => {
+    async ({ notificationType, expectedAllKey }) => {
       await renderComponent(root)
 
       await emitUpdate({
@@ -291,11 +274,38 @@ describe('useNotifications', () => {
       expect(invalidateQueriesMock).toHaveBeenCalledWith({
         queryKey: expectedAllKey,
       })
-      expect(invalidateQueriesMock).toHaveBeenCalledWith({
-        queryKey: expectedPendingKey,
-      })
+      await expectNoOverlappingInvalidations(invalidateQueriesMock)
     },
   )
+
+  it.each([
+    'member_create_request',
+    'member_edit_request',
+    'member_payment_request',
+    'member_extension_request',
+    'member_pause_request',
+    'class_registration_edit_request',
+    'class_registration_removal_request',
+    'reschedule_request',
+    'reschedule_approved',
+    'status_change_request',
+    'status_change_approved',
+  ])('refreshes each list once when a %s notification arrives', async (type) => {
+    await renderComponent(root)
+    await emitInsert({ new: { type } })
+
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
+  })
+
+  it.each([
+    ['reschedule_approved', ['reschedule-requests', 'mine', 'user-1']],
+    ['status_change_approved', ['session-update-requests', 'mine', 'user-1']],
+  ])('refreshes the requester’s own list when a %s notification arrives', async (type, queryKey) => {
+    await renderComponent(root)
+    await emitInsert({ new: { type } })
+
+    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey })
+  })
 
   it('does not invalidate queries when a notification update does not archive the row', async () => {
     await renderComponent(root)

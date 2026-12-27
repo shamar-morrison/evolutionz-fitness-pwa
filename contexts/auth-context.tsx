@@ -1,6 +1,7 @@
 'use client'
 
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
   useContext,
@@ -29,14 +30,32 @@ async function readProfile(userId: string) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const syncedUserIdRef = useRef<string | null>(null)
+  const savedDataUserIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     const supabase = createClient()
     let isMounted = true
+
+    // Staff share computers, so one person's saved data must not be shown to the next.
+    function dropPreviousUserData(nextUserId: string | null) {
+      if (!nextUserId) {
+        // The page being left would reload and fail if its own data went too. That data is cleared
+        // below if someone else signs in.
+        queryClient.removeQueries({ type: 'inactive' })
+        return
+      }
+
+      if (savedDataUserIdRef.current && savedDataUserIdRef.current !== nextUserId) {
+        queryClient.clear()
+      }
+
+      savedDataUserIdRef.current = nextUserId
+    }
 
     async function syncSession(session: Session | null) {
       const nextUser = session?.user ?? null
@@ -90,6 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       const nextUserId = session?.user?.id ?? null
 
+      dropPreviousUserData(nextUserId)
+
       if (nextUserId !== syncedUserIdRef.current) {
         setLoading(true)
       }
@@ -101,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isMounted = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [queryClient])
 
   const value = useMemo<AuthContextType>(
     () => ({

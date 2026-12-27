@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberTypes } from '@/lib/member-types'
+import { KEEP_UNUSED_QUERY_MS } from '@/lib/query-cache-times'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberTypeRecord } from '@/types'
 
@@ -15,6 +16,7 @@ export function useMemberTypes(options: { enabled?: boolean } = {}) {
     queryFn: fetchMemberTypes,
     enabled,
     staleTime: TEN_MINUTES_MS,
+    gcTime: KEEP_UNUSED_QUERY_MS,
     refetchOnWindowFocus: false,
   })
 

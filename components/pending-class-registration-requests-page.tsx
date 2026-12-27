@@ -96,24 +96,12 @@ export function PendingClassRegistrationRequestsPage() {
     const invalidations = [
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.classRegistrationRequests.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.classRegistrationRequests.pending }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.classes.detail(classId) }),
-      queryClient.invalidateQueries({ queryKey: ['classes', 'registrations'], exact: false }),
-      queryClient.invalidateQueries({ queryKey: ['classes', 'sessions'], exact: false }),
       queryClient.invalidateQueries({ queryKey: queryKeys.classes.all }),
     ]
 
     if (profile?.id) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.notifications.archived(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.notifications.unreadCount(profile.id),
-        }),
       )
     }
 

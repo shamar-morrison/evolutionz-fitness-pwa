@@ -26,6 +26,15 @@ const {
   useMemberTypesMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -136,6 +145,7 @@ vi.mock('@/components/ui/select', () => ({
 
 import { EditMemberModal } from '@/components/edit-member-modal'
 import type { Member, MemberTypeRecord } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createMember(overrides: Partial<Member> = {}): Member {
   return {
@@ -400,6 +410,10 @@ describe('EditMemberModal UI', () => {
       beginTime: '2026-04-02T00:00:00',
       endTime: '2026-05-01T23:59:59',
     })
+    expect(memberCacheMocks.refreshChangedMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+    )
   })
 
   it('updates the join date when a new one is selected', async () => {
@@ -531,9 +545,7 @@ describe('EditMemberModal UI', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberEditRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberEditRequests', 'pending'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Request submitted',
       description: 'Edit request submitted for admin approval',

@@ -33,17 +33,6 @@ import {
 import { queryKeys } from '@/lib/query-keys'
 import { useProgressRouter } from '@/hooks/use-progress-router'
 
-async function invalidateMedicalAssignmentQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  assignmentId: string,
-) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.medical.all, exact: false }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.medical.assignment(assignmentId) }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.medical.notes(assignmentId) }),
-  ])
-}
-
 export default function MedicalAssignmentDetailPage() {
   const params = useParams()
   const router = useProgressRouter()
@@ -90,7 +79,7 @@ export default function MedicalAssignmentDetailPage() {
 
     try {
       await updateMedicalAssignmentFollowUp(assignment.id, followUpDate || null)
-      await invalidateMedicalAssignmentQueries(queryClient, assignment.id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.medical.all })
       setShowFollowUpDialog(false)
       toast({
         title: 'Follow-up updated',
@@ -132,7 +121,7 @@ export default function MedicalAssignmentDetailPage() {
         notes: visitNotes,
         ...(noteFollowUpDate ? { followUpDate: noteFollowUpDate } : {}),
       })
-      await invalidateMedicalAssignmentQueries(queryClient, assignment.id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.medical.all })
       resetVisitNoteDialog()
       toast({
         title: 'Visit note added',
@@ -159,7 +148,7 @@ export default function MedicalAssignmentDetailPage() {
 
     try {
       await completeMedicalAssignment(assignment.id)
-      await invalidateMedicalAssignmentQueries(queryClient, assignment.id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.medical.all })
       setShowCompleteDialog(false)
       router.push('/medical')
     } catch (error) {

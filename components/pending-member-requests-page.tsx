@@ -31,6 +31,7 @@ import { reviewMemberApprovalRequest } from '@/lib/member-approval-requests'
 import { formatAccessDate, formatDateInputDisplay } from '@/lib/member-access-time'
 import { formatAvailableAccessCardLabel } from '@/lib/available-cards'
 import { DAY_PASS_MEMBER_TYPE } from '@/lib/member-type-utils'
+import { refreshNewMember, reloadAllMembers } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { MemberApprovalRequest } from '@/types'
 
@@ -90,27 +91,15 @@ export function PendingMemberRequestsPage() {
     setSubmittingAction(null)
   }
 
-  const invalidateQueries = async () => {
+  const invalidateRequestQueries = async () => {
     const invalidations = [
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.pending }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.cards.available }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.recentMembers }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
     ]
 
     if (profile?.id) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.notifications.unreadCount(profile.id),
-        }),
       )
     }
 
@@ -134,12 +123,17 @@ export function PendingMemberRequestsPage() {
     setSubmittingAction('approved')
 
     try {
-      const { warning } = await reviewMemberApprovalRequest(selectedRequest.id, {
+      const { request, warning } = await reviewMemberApprovalRequest(selectedRequest.id, {
         status: 'approved',
         ...(selectedCardNo ? { selected_card_no: selectedCardNo } : {}),
         review_note: reviewNote.trim() || null,
       })
-      await invalidateQueries()
+      await Promise.all([
+        invalidateRequestQueries(),
+        request?.memberId
+          ? refreshNewMember(queryClient, request.memberId)
+          : reloadAllMembers(queryClient),
+      ])
       resetReviewState()
       toast(
         warning
@@ -177,7 +171,7 @@ export function PendingMemberRequestsPage() {
         status: 'denied',
         review_note: reviewNote.trim() || null,
       })
-      await invalidateQueries()
+      await invalidateRequestQueries()
       resetReviewState()
       toast({
         title: 'Member request denied',

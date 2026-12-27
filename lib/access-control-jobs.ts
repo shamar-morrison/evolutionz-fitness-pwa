@@ -1,6 +1,5 @@
 import { getSupabaseAdminClient } from '@/lib/supabase-admin'
 
-const DEFAULT_POLL_INTERVAL_MS = 500
 const DEFAULT_MAX_WAIT_MS = 10_000
 
 export type AccessControlJobStatus = 'pending' | 'processing' | 'done' | 'failed'
@@ -77,6 +76,15 @@ export type AccessControlJobOutcome =
       httpStatus: 502 | 504
     }
 
+// Most jobs finish within a few seconds. Longer ones are checked less often to spare the database.
+function getDefaultPollIntervalMs(waitedMs: number) {
+  if (waitedMs < 5_000) {
+    return 500
+  }
+
+  return waitedMs < 15_000 ? 1_000 : 2_000
+}
+
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -105,16 +113,16 @@ async function waitForAccessControlJob(
   jobId: string,
   {
     messages,
-    pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
+    pollIntervalMs,
     maxWaitMs = DEFAULT_MAX_WAIT_MS,
     supabase,
   }: Omit<CreateAndWaitOptions, 'jobType' | 'payload' | 'cancelIfUnclaimed'>,
 ): Promise<AccessControlJobOutcome> {
   const supabaseClient =
     supabase ?? (getSupabaseAdminClient() as unknown as AccessControlJobsClient)
-  const deadline = Date.now() + maxWaitMs
+  const startedAt = Date.now()
 
-  while (Date.now() <= deadline) {
+  while (true) {
     const { data: job, error } = await supabaseClient
       .from('access_control_jobs')
       .select('id, status, result, error')
@@ -146,14 +154,21 @@ async function waitForAccessControlJob(
       }
     }
 
-    await sleep(pollIntervalMs)
-  }
+    const waitedMs = Date.now() - startedAt
 
-  return {
-    status: 'timeout',
-    jobId,
-    error: messages.timeoutMessage,
-    httpStatus: 504,
+    if (waitedMs >= maxWaitMs) {
+      return {
+        status: 'timeout',
+        jobId,
+        error: messages.timeoutMessage,
+        httpStatus: 504,
+      }
+    }
+
+    // The last check always lands on the deadline, however long the usual gap is by then.
+    await sleep(
+      Math.min(pollIntervalMs ?? getDefaultPollIntervalMs(waitedMs), maxWaitMs - waitedMs),
+    )
   }
 }
 

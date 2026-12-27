@@ -15,6 +15,7 @@ import {
   isMemberPauseEligible,
 } from '@/lib/member-pause'
 import { formatAccessDate, formatDateInputDisplay } from '@/lib/member-access-time'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -36,29 +37,18 @@ export function PendingMemberPauseRequestsPage() {
     [earlyResumeRequests, hiddenResumeRequestIds],
   )
 
-  const invalidateQueries = async (memberId: string) => {
+  const invalidateQueries = async (memberId: string, action: 'approve' | 'reject') => {
     const invalidations = [
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.pending }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
+      action === 'approve'
+        ? refreshChangedMember(queryClient, memberId)
+        : queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
     ]
 
     if (profile?.id) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.notifications.archived(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.notifications.unreadCount(profile.id),
-        }),
       )
     }
 
@@ -75,7 +65,7 @@ export function PendingMemberPauseRequestsPage() {
 
     try {
       const result = await reviewMemberPauseRequest(requestId, { action })
-      await invalidateQueries(memberId)
+      await invalidateQueries(memberId, action)
       toast({
         title: action === 'approve' ? 'Pause request approved' : 'Pause request rejected',
         ...(result.warning ? { description: result.warning } : {}),
@@ -111,7 +101,7 @@ export function PendingMemberPauseRequestsPage() {
 
     try {
       const result = await reviewMemberPauseResumeRequest(requestId, { action })
-      await invalidateQueries(memberId)
+      await invalidateQueries(memberId, action)
       toast({
         title: action === 'approve' ? 'Early resume approved' : 'Early resume rejected',
         ...(result.warning ? { description: result.warning } : {}),

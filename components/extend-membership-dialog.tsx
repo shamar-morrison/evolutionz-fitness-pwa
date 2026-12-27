@@ -24,6 +24,7 @@ import {
 } from '@/lib/member-extension'
 import { formatAccessDate } from '@/lib/member-access-time'
 import { getAllowedDurationsForMember } from '@/lib/member-type-utils'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { Member } from '@/types'
 import type { MemberDurationValue } from '@/lib/member-access-time'
@@ -93,10 +94,7 @@ export function ExtendMembershipDialog({
         await createMemberExtensionRequest(member.id, {
           duration_days: durationDays,
         })
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.pending }),
-        ])
+        await queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all })
         onOpenChange(false)
         toast({
           title: 'Request submitted',
@@ -108,13 +106,7 @@ export function ExtendMembershipDialog({
       const result = await extendMemberMembership(member.id, {
         duration_days: durationDays,
       })
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-      ])
+      await refreshChangedMember(queryClient, member.id)
       onOpenChange(false)
       toast({
         title: 'Membership extended',

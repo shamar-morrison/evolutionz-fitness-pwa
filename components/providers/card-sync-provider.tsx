@@ -40,7 +40,7 @@ export function CardSyncProvider({ children }: CardSyncProviderProps) {
         id: CARD_SYNC_TOAST_ID,
         description: `Sync complete — ${syncedCards} cards synced`,
       })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.cards.available })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cards.all })
     } catch (syncError) {
       toast.error('Card sync failed', {
         id: CARD_SYNC_TOAST_ID,

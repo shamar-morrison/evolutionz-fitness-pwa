@@ -94,8 +94,6 @@ function buildInactiveAssignmentsByTrainerId(assignments: ReadonlyArray<TrainerC
 
 async function invalidatePtQueries(
   queryClient: ReturnType<typeof useQueryClient>,
-  memberId: string,
-  assignmentId?: string,
   trainerIds: ReadonlyArray<string | null | undefined> = [],
 ) {
   const affectedTrainerIds = Array.from(
@@ -105,23 +103,17 @@ async function invalidatePtQueries(
   )
 
   await Promise.all([
+    // Covers the member's and trainers' assignments, whose keys start with this one.
     queryClient.invalidateQueries({ queryKey: queryKeys.ptScheduling.assignments }),
-    assignmentId
-      ? queryClient.invalidateQueries({ queryKey: queryKeys.ptScheduling.assignment(assignmentId) })
-      : Promise.resolve(),
-    queryClient.invalidateQueries({ queryKey: queryKeys.ptScheduling.memberAssignment(memberId) }),
     queryClient.invalidateQueries({
       queryKey: queryKeys.ptScheduling.sessions({}),
       exact: false,
     }),
-    ...affectedTrainerIds.flatMap((trainerId) => [
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.ptScheduling.trainerAssignments(trainerId),
-      }),
+    ...affectedTrainerIds.map((trainerId) =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.staff.detail(trainerId),
       }),
-    ]),
+    ),
   ])
 }
 
@@ -164,7 +156,7 @@ export function MemberPtSection({ memberId }: MemberPtSectionProps) {
   }, [activeAssignments, canAssignTrainer, staff])
 
   const handleAssignmentSaved = async (nextAssignment: TrainerClient, mode: 'create' | 'edit') => {
-    await invalidatePtQueries(queryClient, memberId, nextAssignment.id, [
+    await invalidatePtQueries(queryClient, [
       assignment?.trainerId,
       nextAssignment.trainerId,
     ])
@@ -187,7 +179,7 @@ export function MemberPtSection({ memberId }: MemberPtSectionProps) {
         cancelFutureSessions,
       })
       setShowRemoveDialog(false)
-      await invalidatePtQueries(queryClient, memberId, assignment.id, [assignment.trainerId])
+      await invalidatePtQueries(queryClient, [assignment.trainerId])
       toast({
         title: 'Assignment removed',
         description: cancelFutureSessions

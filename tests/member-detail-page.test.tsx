@@ -76,6 +76,15 @@ const {
   usePtSessionsMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -1092,6 +1101,10 @@ describe('Member detail page action dialogs', () => {
     await clickConfirmButton(container, 'Suspend Member')
 
     expect(suspendMemberMock).toHaveBeenCalledTimes(1)
+    expect(memberCacheMocks.refreshChangedMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+    )
     expect(container.textContent).not.toContain('Suspend member?')
   })
 
@@ -1210,5 +1223,10 @@ describe('Member detail page action dialogs', () => {
     expect(unassignMemberCardMock).toHaveBeenCalledWith(assignedMember, {
       decommission: true,
     })
+    expect(memberCacheMocks.refreshChangedMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+      { cardsChanged: true },
+    )
   })
 })

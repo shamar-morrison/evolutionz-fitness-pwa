@@ -60,6 +60,7 @@ import {
   getAllowedDurationsForMemberType,
   isCardlessMemberType,
 } from '@/lib/member-type-utils'
+import { refreshChangedMember } from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from '@/hooks/use-toast'
 import type { Member, MemberGender } from '@/types'
@@ -511,10 +512,7 @@ export function EditMemberModal({
         })
 
         handleOpenChange(false)
-        void Promise.all([
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.pending }),
-        ])
+        void queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all })
         onSuccess?.()
         toast({
           title: 'Request submitted',
@@ -597,7 +595,6 @@ export function EditMemberModal({
         try {
           const compressedPhoto = await compressImage(photoFile.file)
           await uploadMemberPhoto(member.id, compressedPhoto)
-          void queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) })
         } catch (photoError) {
           console.error('Failed to upload member photo:', photoError)
           toast({
@@ -612,13 +609,7 @@ export function EditMemberModal({
       }
 
       handleOpenChange(false)
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.stats }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.expiringMembers }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) }),
-      ])
+      void refreshChangedMember(queryClient, member.id)
       onSuccess?.()
 
       toast({

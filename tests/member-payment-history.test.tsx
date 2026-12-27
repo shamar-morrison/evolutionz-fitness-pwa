@@ -22,6 +22,15 @@ const {
   usePtPaymentsMock: vi.fn(),
 }))
 
+const memberCacheMocks = vi.hoisted(() => ({
+  refreshChangedMember: vi.fn(async () => {}),
+  refreshNewMember: vi.fn(async () => {}),
+  reloadAllMembers: vi.fn(async () => {}),
+  removeDeletedMember: vi.fn(async () => {}),
+}))
+
+vi.mock('@/lib/member-cache', () => memberCacheMocks)
+
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: invalidateQueriesMock,
@@ -482,6 +491,10 @@ describe('MemberPaymentHistory', () => {
     await flushAsyncWork()
 
     expect(deleteMemberPaymentMock).toHaveBeenCalledWith('member-1', 'payment-last')
+    expect(memberCacheMocks.refreshChangedMember).toHaveBeenCalledWith(
+      expect.objectContaining({ invalidateQueries: invalidateQueriesMock }),
+      'member-1',
+    )
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberPayments', 'member-1'],
     })

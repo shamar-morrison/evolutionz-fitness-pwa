@@ -323,12 +323,7 @@ describe('AddStaffModal', () => {
       titles: ['Trainer'],
       specialties: ['HIIT'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['staff'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['staff', 'existing-1'],
-    })
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ['staff'] }]])
   })
 
   it('blocks Step 1 progression when the password confirmation does not match', async () => {

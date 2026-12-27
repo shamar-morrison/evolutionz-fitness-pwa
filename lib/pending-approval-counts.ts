@@ -44,6 +44,7 @@ function getPendingApprovalCountsError(responseBody: unknown) {
 export async function fetchPendingApprovalCounts(): Promise<PendingApprovalCounts> {
   const response = await fetch('/api/pending-approval-counts', {
     method: 'GET',
+    cache: 'no-store',
   })
 
   let responseBody: PendingApprovalCounts | PendingApprovalCountsErrorResponse | null = null

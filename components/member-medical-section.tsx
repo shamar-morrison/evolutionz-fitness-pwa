@@ -32,18 +32,6 @@ type MemberMedicalSectionProps = {
   memberId: string
 }
 
-async function invalidateMedicalQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  assignmentId?: string,
-) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.medical.all, exact: false }),
-    assignmentId
-      ? queryClient.invalidateQueries({ queryKey: queryKeys.medical.assignment(assignmentId) })
-      : Promise.resolve(),
-  ])
-}
-
 export function MemberMedicalSection({ memberId }: MemberMedicalSectionProps) {
   const queryClient = useQueryClient()
   const {
@@ -107,7 +95,7 @@ export function MemberMedicalSection({ memberId }: MemberMedicalSectionProps) {
         memberId,
         staffId: selectedStaffId,
       })
-      await invalidateMedicalQueries(queryClient, assignment.id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.medical.all })
       resetAssignDialog()
       toast({
         title: 'Assignment created',
@@ -135,7 +123,7 @@ export function MemberMedicalSection({ memberId }: MemberMedicalSectionProps) {
 
     try {
       const assignment = await completeMedicalAssignment(assignmentToClose.id)
-      await invalidateMedicalQueries(queryClient, assignment.id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.medical.all })
       setAssignmentToClose(null)
       toast({
         title: 'Assignment closed',

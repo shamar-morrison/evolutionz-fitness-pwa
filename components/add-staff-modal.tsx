@@ -241,10 +241,7 @@ export function AddStaffModal({ open, onOpenChange, onSuccess }: AddStaffModalPr
       })
 
       handleOpenChange(false)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.staff.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.staff.detail(duplicateProfile.id) }),
-      ])
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff.all })
       onSuccess?.(profile)
 
       toast({

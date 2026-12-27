@@ -480,9 +480,8 @@ describe('CardsInventoryPage', () => {
       cardNo: '1234567890',
       cardCode: 'N39',
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.cards.inventory,
-    })
+    // The modal, replaced in this test, refreshes the cards itself.
+    expect(invalidateQueriesMock).not.toHaveBeenCalled()
   })
 
   it('confirms and decommissions cards from the inventory list', async () => {
@@ -509,12 +508,7 @@ describe('CardsInventoryPage', () => {
     })
 
     expect(decommissionInventoryCardMock).toHaveBeenCalledWith('0102857149')
-    expect(invalidateQueriesMock).toHaveBeenNthCalledWith(1, {
-      queryKey: queryKeys.cards.inventory,
-    })
-    expect(invalidateQueriesMock).toHaveBeenNthCalledWith(2, {
-      queryKey: queryKeys.cards.available,
-    })
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: queryKeys.cards.all }]])
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Card decommissioned',
       description: '0102857149 is no longer assignable.',
