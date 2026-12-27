@@ -34,6 +34,7 @@ export async function fetchMemberTypes(): Promise<MemberTypeRecord[]> {
     '/api/settings/member-types',
     {
       method: 'GET',
+      cache: 'no-store',
     },
     memberTypesResponseSchema,
     'Failed to load membership types.',

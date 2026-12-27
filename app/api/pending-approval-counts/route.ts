@@ -29,11 +29,7 @@ export async function GET() {
       throw new Error(`Failed to load pending approval counts: ${error.message}`)
     }
 
-    return NextResponse.json(normalizePendingApprovalCounts(data), {
-      headers: {
-        'Cache-Control': 'private, max-age=0, stale-while-revalidate=30',
-      },
-    })
+    return NextResponse.json(normalizePendingApprovalCounts(data))
   } catch (error) {
     return NextResponse.json(
       {
