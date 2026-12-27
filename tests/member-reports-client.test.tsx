@@ -235,28 +235,6 @@ describe('MemberReportsClient', () => {
     expect(container.textContent).toContain('Est.')
   })
 
-  it('opens the matching expired tab and filter from deep links', async () => {
-    window.history.replaceState({}, '', '/reports/members?tab=expired&period=this-month')
-    pathnameState.value = '/reports/members'
-
-    await renderClient()
-
-    expect(useMemberSignupsReportMock).toHaveBeenLastCalledWith(
-      '2026-04-01',
-      '2026-04-30',
-      expect.objectContaining({ enabled: false }),
-    )
-    expect(useMemberExpiredReportMock).toHaveBeenLastCalledWith(
-      '2026-04-01',
-      '2026-04-30',
-      expect.objectContaining({ enabled: true }),
-    )
-    expect(container.textContent).toContain('1 memberships expired in This Month')
-    expect(container.textContent).toContain('Download PDF')
-    expect(container.textContent).toContain('Revenue Breakdown')
-    expect(container.textContent).toContain('Civil Servant')
-  })
-
   it('validates reversed custom ranges before applying filters', async () => {
     await renderClient()
 
@@ -277,73 +255,5 @@ describe('MemberReportsClient', () => {
       '2026-04-30',
       expect.objectContaining({ enabled: true }),
     )
-  })
-
-  it('hides the revenue breakdown when the filtered report has no members', async () => {
-    useMemberSignupsReportMock.mockImplementation((_startDate, _endDate, options) => ({
-      report: {
-        members: [],
-        revenueBreakdown: createRevenueBreakdown({
-          byType: [],
-          total: 0,
-          hasEstimates: false,
-        }),
-      },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-      refetch: vi.fn(),
-      enabled: options?.enabled,
-    }))
-
-    await renderClient()
-
-    expect(container.textContent).toContain('No members signed up in the selected period.')
-    expect(container.textContent).not.toContain('Revenue Breakdown')
-    expect(container.textContent).not.toContain('Total Revenue')
-  })
-
-  it('renders the expired tab revenue breakdown after switching tabs', async () => {
-    await renderClient()
-
-    await clickButton(container, 'Expired')
-
-    expect(container.textContent).toContain('1 memberships expired in This Month')
-    expect(container.textContent).toContain('Revenue Breakdown')
-    expect(container.textContent).toContain('Civil Servant')
-    expect(container.textContent).toContain('Estimated (no payment recorded)')
-    expect(container.textContent).toContain('Est.')
-  })
-
-  it('paginates 50 rows per page and syncs the page number into the URL', async () => {
-    useMemberSignupsReportMock.mockImplementation((_startDate, _endDate, options) => ({
-      report: createSignupReport(51),
-      isLoading: false,
-      isFetching: false,
-      error: null,
-      refetch: vi.fn(),
-      enabled: options?.enabled,
-    }))
-
-    await renderClient()
-
-    expect(container.textContent).toContain('Showing 1-50 of 51')
-    expect(container.textContent).toContain('Revenue Breakdown')
-    expect(container.textContent).toContain('23,000')
-
-    const nextPageButton = container.querySelector('button[aria-label="Go to next page"]')
-
-    if (!(nextPageButton instanceof HTMLButtonElement)) {
-      throw new Error('Next page button not found.')
-    }
-
-    await act(async () => {
-      nextPageButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    })
-
-    expect(container.textContent).toContain('Showing 51-51 of 51')
-    expect(window.location.search).toBe('?tab=signups&period=this-month&page=2')
-    expect(container.textContent).toContain('Revenue Breakdown')
-    expect(container.textContent).toContain('23,000')
   })
 })

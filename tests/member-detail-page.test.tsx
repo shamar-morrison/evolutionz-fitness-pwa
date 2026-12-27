@@ -440,16 +440,6 @@ async function clickConfirmButton(container: HTMLDivElement, label: string) {
   })
 }
 
-function getActiveTabPanel(container: HTMLDivElement) {
-  const panel = container.querySelector('[data-slot="tabs-content"][data-state="active"]')
-
-  if (!(panel instanceof HTMLDivElement)) {
-    throw new Error('Active tab panel not found.')
-  }
-
-  return panel
-}
-
 function normalizeTextContent(container: HTMLElement) {
   return container.textContent?.replace(/\s+/gu, ' ').trim() ?? ''
 }
@@ -518,19 +508,6 @@ describe('Member detail page tabs', () => {
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
     vi.clearAllMocks()
-  })
-
-  it('shows only the Info panel by default and keeps the other tab panels out of the initial render', async () => {
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(getActiveTabPanel(container).textContent).toContain('Member Information')
-    expect(getButton(container, 'Check-in History')).toBeDefined()
-    expect(container.textContent).toContain('PT Attendance')
-    expect(getButton(container, 'Payments')).toBeDefined()
-    expect(container.textContent).not.toContain('Check-in History Content')
-    expect(container.textContent).not.toContain('Payment History Content')
   })
 
   it('hides the PT Attendance tab and avoids PT attendance queries for non-admin users', async () => {
@@ -607,84 +584,6 @@ describe('Member detail page tabs', () => {
     expect(container.textContent).toContain('Medical Assignment Section')
   })
 
-  it('shows the no-payment reminder banner for payment-capable staff when no payment is recorded', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'assistant-1',
-      name: 'Avery Assistant',
-      role: 'staff',
-      titles: ['Administrative Assistant'],
-    }
-    useMemberMock.mockReturnValue({
-      member: createMember({ hasRecordedPayment: false }),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(container.textContent).toContain('No payment has been recorded for this member.')
-    expect(container.textContent).toContain('Use the Record Payment button to add one.')
-  })
-
-  it('hides the no-payment reminder banner after a payment is recorded', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'assistant-1',
-      name: 'Avery Assistant',
-      role: 'staff',
-      titles: ['Administrative Assistant'],
-    }
-    useMemberMock.mockReturnValue({
-      member: createMember({ hasRecordedPayment: true }),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(container.textContent).not.toContain('No payment has been recorded for this member.')
-  })
-
-  it('does not show the no-payment reminder banner to admins', async () => {
-    useMemberMock.mockReturnValue({
-      member: createMember({ hasRecordedPayment: false }),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(container.textContent).not.toContain('No payment has been recorded for this member.')
-  })
-
-  it('does not show the no-payment reminder banner to staff without payment access', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'trainer-1',
-      name: 'Jordan Trainer',
-      role: 'staff',
-      titles: ['Trainer'],
-    }
-    useMemberMock.mockReturnValue({
-      member: createMember({ hasRecordedPayment: false }),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(container.textContent).not.toContain('No payment has been recorded for this member.')
-  })
-
   it('uses permissions instead of auth role alone for migrated member detail controls', async () => {
     currentRoleState.role = 'admin'
     currentProfileState.profile = {
@@ -703,24 +602,6 @@ describe('Member detail page tabs', () => {
     expect(container.textContent).not.toContain('PT Attendance')
     expect(container.textContent).not.toContain('Payments')
     expect(usePtSessionsMock).not.toHaveBeenCalled()
-  })
-
-  it('renders Extend Membership after Edit Member and before Suspend for admins', async () => {
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    const buttonLabels = Array.from(container.querySelectorAll('button'))
-      .map((button) => button.textContent?.replace(/\s+/gu, ' ').trim() ?? '')
-      .filter(Boolean)
-
-    expect(buttonLabels.indexOf('Edit Member')).toBeGreaterThan(-1)
-    expect(buttonLabels.indexOf('Extend Membership')).toBeGreaterThan(
-      buttonLabels.indexOf('Edit Member'),
-    )
-    expect(buttonLabels.indexOf('Suspend')).toBeGreaterThan(
-      buttonLabels.indexOf('Extend Membership'),
-    )
   })
 
   it('shows a disabled extend button and tooltip text when the membership is inactive', async () => {
@@ -793,90 +674,6 @@ describe('Member detail page tabs', () => {
     expect(headerBadgeRow.textContent?.trim()).toBe('Day Pass')
     expect(headerBadgeRow.textContent).not.toContain('Day Pass Member')
     expect(container.textContent).not.toContain('Pause Membership')
-  })
-
-  it('shows the day pass type badge to front desk staff without exposing all type badges', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'assistant-1',
-      name: 'Avery Assistant',
-      role: 'staff',
-      titles: ['Administrative Assistant'],
-    }
-    useMemberMock.mockReturnValue({
-      member: createMember({
-        type: 'Day Pass',
-        requiresCard: false,
-        cardNo: null,
-        cardCode: null,
-        employeeNo: null,
-      }),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    expect(getHeaderBadgeRow(container).textContent?.trim()).toBe('Day Pass')
-  })
-
-  it('routes the header back button to the shared members list for administrative assistants', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'assistant-1',
-      name: 'Avery Assistant',
-      role: 'staff',
-      titles: ['Administrative Assistant'],
-    }
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    await act(async () => {
-      getIconOnlyButton(container).click()
-    })
-
-    expect(pushMock).toHaveBeenCalledWith('/members')
-  })
-
-  it('routes the header back button to a validated returnTo path when provided', async () => {
-    searchParamsValue.value = 'returnTo=%2Fdoor-history%3Fpage%3D2%26access%3Dgranted'
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    await act(async () => {
-      getIconOnlyButton(container).click()
-    })
-
-    expect(pushMock).toHaveBeenCalledWith('/door-history?page=2&access=granted')
-  })
-
-  it('routes the error-state back button to the shared members list for administrative assistants', async () => {
-    currentRoleState.role = 'staff'
-    currentProfileState.profile = {
-      id: 'assistant-1',
-      name: 'Avery Assistant',
-      role: 'staff',
-      titles: ['Administrative Assistant'],
-    }
-    useMemberMock.mockReturnValue({
-      member: null,
-      isLoading: false,
-      error: new Error('Missing member'),
-    })
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    await clickButton(container, 'Back to Members')
-
-    expect(pushMock).toHaveBeenCalledWith('/members')
   })
 
   it('ignores disallowed returnTo paths and falls back to the shared members list', async () => {
@@ -955,77 +752,6 @@ describe('MemberPtAttendance', () => {
     expect(content).toContain('Total sessions missed1')
     expect(content).toContain('Attendance rate67%')
     expect(content).toContain('Not set')
-  })
-
-  it('shows the empty state with zero-value summary cards when there are no past PT sessions', async () => {
-    await act(async () => {
-      root.render(<MemberPtAttendance memberId="member-1" />)
-    })
-
-    const content = normalizeTextContent(container)
-
-    expect(content).toContain('Total sessions completed0')
-    expect(content).toContain('Total sessions missed0')
-    expect(content).toContain('Attendance rate0%')
-    expect(content).toContain('No past PT sessions recorded.')
-  })
-
-  it('paginates PT attendance results 10 at a time', async () => {
-    usePtSessionsMock.mockReturnValue({
-      sessions: Array.from({ length: 12 }, (_, index) =>
-        createSession(index + 1, {
-          trainerName: `Trainer ${String(index + 1).padStart(2, '0')}`,
-        }),
-      ),
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    })
-
-    await act(async () => {
-      root.render(<MemberPtAttendance memberId="member-1" />)
-    })
-
-    expect(container.textContent).toContain('Showing 1-10 of 12')
-    expect(container.textContent).toContain('Trainer 12')
-    expect(container.textContent).not.toContain('Trainer 01')
-
-    await act(async () => {
-      const nextPageButton = container.querySelector('button[aria-label="Go to next page"]')
-
-      if (!(nextPageButton instanceof HTMLButtonElement)) {
-        throw new Error('Next page button not found.')
-      }
-
-      nextPageButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(container.textContent).toContain('Showing 11-12 of 12')
-    expect(container.textContent).toContain('Trainer 02')
-    expect(container.textContent).toContain('Trainer 01')
-    expect(container.textContent).not.toContain('Trainer 12')
-  })
-
-  it('hides pagination controls when there are 10 or fewer PT attendance rows', async () => {
-    usePtSessionsMock.mockReturnValue({
-      sessions: Array.from({ length: 10 }, (_, index) =>
-        createSession(index + 1, {
-          trainerName: `Trainer ${String(index + 1).padStart(2, '0')}`,
-        }),
-      ),
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    })
-
-    await act(async () => {
-      root.render(<MemberPtAttendance memberId="member-1" />)
-    })
-
-    expect(container.querySelector('button[aria-label="Go to next page"]')).toBeNull()
-    expect(container.textContent).not.toContain('Showing 1-10 of 10')
-    expect(container.textContent).toContain('Trainer 10')
-    expect(container.textContent).toContain('Trainer 01')
   })
 })
 

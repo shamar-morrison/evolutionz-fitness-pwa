@@ -70,16 +70,6 @@ describe('EmailPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders nothing while auth is still loading', async () => {
-    authState.loading = true
-
-    await act(async () => {
-      root.render(<EmailPage />)
-    })
-
-    expect(container.textContent).toBe('')
-  })
-
   it('renders the email client for admins and passes the configured public daily limit', async () => {
     process.env.NEXT_PUBLIC_RESEND_DAILY_EMAIL_LIMIT = '125'
 

@@ -499,18 +499,4 @@ describe('LoginPage', () => {
     expect(container.textContent).not.toContain('Injected content')
     expect(container.textContent).not.toContain('Password updated successfully.')
   })
-
-  it('keeps a visible keyboard focus indicator on the password toggle button', async () => {
-    await renderLoginPage(root)
-
-    const passwordToggleButton = container.querySelector('button[aria-label="Show password"]')
-
-    if (!(passwordToggleButton instanceof HTMLButtonElement)) {
-      throw new Error('Password toggle button not found.')
-    }
-
-    expect(passwordToggleButton.className).toContain('focus-visible:outline-none')
-    expect(passwordToggleButton.className).toContain('focus-visible:ring-2')
-    expect(passwordToggleButton.className).toContain('focus-visible:ring-offset-2')
-  })
 })

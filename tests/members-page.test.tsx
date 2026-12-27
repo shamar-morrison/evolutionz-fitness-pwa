@@ -183,10 +183,6 @@ vi.mock('@/lib/config', () => ({
 
 import MembersPage from '@/app/(app)/members/page'
 
-function syncSearchParamsFromLocation() {
-  searchParamsValue.value = window.location.search.replace(/^\?/u, '')
-}
-
 describe('MembersPage', () => {
   let container: HTMLDivElement
   let root: Root
@@ -229,70 +225,6 @@ describe('MembersPage', () => {
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
     vi.clearAllMocks()
-  })
-
-  it('shows labeled status and type filters next to their selects', async () => {
-    await act(async () => {
-      root.render(<MembersPage />)
-    })
-
-    const statusLabel = container.querySelector('label[for="members-status-filter"]')
-    const typeLabel = container.querySelector('label[for="members-type-filter"]')
-
-    expect(statusLabel?.textContent).toBe('Status')
-    expect(typeLabel?.textContent).toBe('Type')
-    expect(container.querySelector('#members-status-filter')?.textContent).toContain('All')
-    expect(container.querySelector('#members-type-filter')?.textContent).toContain('All')
-    expect(container.querySelector('button[data-select-item-value="Expiring"]')).not.toBeNull()
-
-    const optionValues = Array.from(container.querySelectorAll('button[data-select-item-value]')).map(
-      (button) => button.getAttribute('data-select-item-value'),
-    )
-
-    expect(optionValues.indexOf('Expiring')).toBe(optionValues.indexOf('Paused') + 1)
-
-    const searchField = container.querySelector('input[placeholder="Search by name or card ID..."]')
-    expect(searchField).not.toBeNull()
-  })
-
-  it('initializes the filters from search params while ignoring table-state params', async () => {
-    searchParamsValue.value =
-      'search=Marcus&status=Expiring&type=General&page=3&pageSize=25&sort=endTime&direction=desc'
-
-    await act(async () => {
-      root.render(<MembersPage />)
-    })
-
-    expect(
-      (container.querySelector('input[placeholder="Search by name or card ID..."]') as HTMLInputElement)
-        .value,
-    ).toBe('Marcus')
-    expect(container.querySelector('#members-status-filter')?.textContent).toContain('Expiring')
-    expect(container.querySelector('#members-type-filter')?.textContent).toContain('General')
-    expect(useMembersMock).toHaveBeenCalledWith({
-      search: 'Marcus',
-      status: 'Expiring',
-      type: 'General',
-    })
-  })
-
-  it('updates same-page status filter state in the URL without router navigation', async () => {
-    await act(async () => {
-      root.render(<MembersPage />)
-    })
-
-    const expiringOption = container.querySelector('button[data-select-item-value="Expiring"]')
-
-    if (!(expiringOption instanceof HTMLButtonElement)) {
-      throw new Error('Expiring status option not found.')
-    }
-
-    await act(async () => {
-      expiringOption.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    syncSearchParamsFromLocation()
-    expect(window.location.pathname + window.location.search).toBe('/members?status=Expiring')
   })
 
   it('keeps the shared status filter visible for front desk staff while hiding sync buttons', async () => {

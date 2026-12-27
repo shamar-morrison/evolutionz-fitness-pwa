@@ -184,7 +184,7 @@ describe('ClassRegistrationReceiptPreviewDialog', () => {
     })
   })
 
-  it('shows an informational toast when a receipt send is already in progress', async () => {
+  it('sends the receipt that was opened and says when a send is already in progress', async () => {
     sendClassRegistrationReceiptMock.mockResolvedValue({
       ok: false,
       sendInProgress: true,
@@ -218,6 +218,7 @@ describe('ClassRegistrationReceiptPreviewDialog', () => {
       await flushPromises()
     })
 
+    expect(sendClassRegistrationReceiptMock).toHaveBeenCalledExactlyOnceWith('registration-1')
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Receipt send in progress',
       description: 'A receipt send is already in progress for this registration.',

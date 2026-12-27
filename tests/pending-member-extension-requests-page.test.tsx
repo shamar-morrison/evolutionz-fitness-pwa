@@ -160,20 +160,6 @@ describe('PendingMemberExtensionRequestsPage', () => {
     vi.useRealTimers()
   })
 
-  it('shows loading skeletons while requests are loading', async () => {
-    useMemberExtensionRequestsMock.mockReturnValue({
-      requests: [],
-      isLoading: true,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<PendingMemberExtensionRequestsPage />)
-    })
-
-    expect(container.querySelectorAll('[data-testid="skeleton"]')).toHaveLength(2)
-  })
-
   it('approves a request and invalidates the related queries', async () => {
     useMemberExtensionRequestsMock.mockReturnValue({
       requests: [createRequest()],

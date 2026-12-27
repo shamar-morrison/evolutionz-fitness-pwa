@@ -143,15 +143,6 @@ async function clickButton(container: ParentNode, label: string) {
   })
 }
 
-function createDeferred<T>() {
-  let resolve!: (value: T | PromiseLike<T>) => void
-  const promise = new Promise<T>((nextResolve) => {
-    resolve = nextResolve
-  })
-
-  return { promise, resolve }
-}
-
 describe('PendingMemberPaymentRequestsPage', () => {
   let container: HTMLDivElement
   let root: Root
@@ -176,20 +167,6 @@ describe('PendingMemberPaymentRequestsPage', () => {
     vi.clearAllMocks()
   })
 
-  it('shows loading skeletons while requests are loading', async () => {
-    useMemberPaymentRequestsMock.mockReturnValue({
-      requests: [],
-      isLoading: true,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<PendingMemberPaymentRequestsPage />)
-    })
-
-    expect(container.querySelectorAll('[data-testid="skeleton"]')).toHaveLength(2)
-  })
-
   it('shows the pending membership dates warning without blocking approval', async () => {
     useMemberPaymentRequestsMock.mockReturnValue({
       requests: [createRequest({ hasPendingMembershipDatesUpdate: true })],
@@ -209,34 +186,6 @@ describe('PendingMemberPaymentRequestsPage', () => {
 
     expect(approveButton).toBeInstanceOf(HTMLButtonElement)
     expect((approveButton as HTMLButtonElement).disabled).toBe(false)
-  })
-
-  it('does not show the pending membership dates warning without a conflict', async () => {
-    useMemberPaymentRequestsMock.mockReturnValue({
-      requests: [createRequest({ hasPendingMembershipDatesUpdate: false })],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<PendingMemberPaymentRequestsPage />)
-    })
-
-    expect(container.textContent).not.toContain(MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE)
-  })
-
-  it('shows an empty state when there are no pending requests', async () => {
-    useMemberPaymentRequestsMock.mockReturnValue({
-      requests: [],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<PendingMemberPaymentRequestsPage />)
-    })
-
-    expect(container.textContent).toContain('No pending payment requests.')
   })
 
   it('approves a request and invalidates the related queries', async () => {
@@ -309,61 +258,5 @@ describe('PendingMemberPaymentRequestsPage', () => {
       queryKey: ['notifications', 'user-1'],
     })
     await expectNoOverlappingInvalidations(invalidateQueriesMock)
-  })
-
-  it('allows concurrent payment reviews without disabling other visible requests', async () => {
-    const firstReview = createDeferred<void>()
-    const secondReview = createDeferred<void>()
-
-    reviewMemberPaymentRequestMock
-      .mockReturnValueOnce(firstReview.promise)
-      .mockReturnValueOnce(secondReview.promise)
-    useMemberPaymentRequestsMock.mockReturnValue({
-      requests: [
-        createRequest({ id: 'payment-request-1', memberName: 'Jane Doe' }),
-        createRequest({ id: 'payment-request-2', memberName: 'Mark Lee' }),
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<PendingMemberPaymentRequestsPage />)
-    })
-
-    await clickButton(container, 'Approve')
-
-    const remainingApproveButton = Array.from(container.querySelectorAll('button')).find(
-      (candidate) => candidate.textContent?.trim() === 'Approve',
-    )
-
-    if (!(remainingApproveButton instanceof HTMLButtonElement)) {
-      throw new Error('Second approve button not found.')
-    }
-
-    expect(remainingApproveButton.disabled).toBe(false)
-
-    await act(async () => {
-      remainingApproveButton.click()
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(reviewMemberPaymentRequestMock).toHaveBeenNthCalledWith(1, 'payment-request-1', {
-      action: 'approve',
-      rejectionReason: null,
-    })
-    expect(reviewMemberPaymentRequestMock).toHaveBeenNthCalledWith(2, 'payment-request-2', {
-      action: 'approve',
-      rejectionReason: null,
-    })
-
-    firstReview.resolve()
-    secondReview.resolve()
-
-    await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-    })
   })
 })

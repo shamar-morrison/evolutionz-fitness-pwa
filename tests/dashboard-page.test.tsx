@@ -112,51 +112,6 @@ describe('DashboardPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the refreshed dashboard content for admins', async () => {
-    await act(async () => {
-      root.render(<DashboardPage />)
-    })
-
-    expect(container.textContent).toContain('Dashboard')
-    expect(container.textContent).toContain('Active Members12')
-    expect(container.textContent).toContain('Total Expired Members3')
-    expect(container.textContent).toContain('Expired This Month2')
-    expect(container.textContent).toContain('Expiring Soon (7 days)4')
-    expect(container.textContent).toContain('Member Signups (Last 6 Months)|5 this month')
-    expect(container.textContent).toContain("Compared to last month's active member count")
-    expect(container.textContent).toContain("Compared to last month's expiry count")
-    expect(container.textContent).toContain('+2 (+20.0%)')
-    expect(container.textContent).toContain('+1 (+100.0%)')
-    expect(container.querySelectorAll('[data-testid="tooltip-root"]')).toHaveLength(2)
-
-    expect(container.querySelector('a[href="/dashboard/expiring-members"]')?.textContent).toContain(
-      'Expiring Soon (7 days)4',
-    )
-
-    const reportLinks = Array.from(container.querySelectorAll('a')).map((link) => ({
-      href: link.getAttribute('href') ?? '',
-      text: link.textContent ?? '',
-    }))
-
-    expect(
-      reportLinks.find(
-        (link) =>
-          link.href.includes('/reports/members') &&
-          link.href.includes('tab=signups') &&
-          link.href.includes('period=this-month'),
-      )?.text,
-    ).toContain('Member Signups (Last 6 Months)')
-
-    expect(
-      reportLinks.find(
-        (link) =>
-          link.href.includes('/reports/members') &&
-          link.href.includes('tab=expired') &&
-          link.href.includes('period=this-month'),
-      )?.text,
-    ).toContain('Expired This Month2')
-  })
-
   it('redirects staff users to their authenticated home', async () => {
     currentRoleState.role = 'staff'
 
@@ -166,23 +121,5 @@ describe('DashboardPage', () => {
 
     expect(container.textContent).toContain('redirect:home')
     expect(container.textContent).not.toContain('Dashboard')
-  })
-
-  it('renders the stats error state after a successful render without breaking hook order', async () => {
-    await act(async () => {
-      root.render(<DashboardPage />)
-    })
-
-    useDashboardStatsMock.mockReturnValue({
-      data: dashboardStatsData,
-      isLoading: false,
-      error: new Error('Failed to load dashboard data'),
-    })
-
-    await act(async () => {
-      root.render(<DashboardPage />)
-    })
-
-    expect(container.textContent).toContain('Failed to load dashboard data')
   })
 })

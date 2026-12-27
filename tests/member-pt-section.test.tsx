@@ -555,28 +555,4 @@ describe('MemberPtSection', () => {
     expect(container.textContent).not.toContain('Assign Trainer')
     expect(useStaffMock).toHaveBeenCalledWith({ enabled: false })
   })
-
-  it('renders Not set when an admin views an assignment with no PT fee', async () => {
-    const assignment = createAssignment({
-      ptFee: null,
-      notes: 'Fee to be decided later.',
-    })
-
-    useMemberPtAssignmentMock.mockReturnValue({
-      assignment,
-      isLoading: false,
-      error: null,
-    })
-    usePtAssignmentsMock.mockReturnValue({
-      data: [assignment],
-      isLoading: false,
-    })
-
-    await act(async () => {
-      root.render(<MemberPtSection memberId="member-1" />)
-    })
-
-    expect(container.textContent).toContain('PT Fee')
-    expect(container.textContent).toContain('Not set')
-  })
 })

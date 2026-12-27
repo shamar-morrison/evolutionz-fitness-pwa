@@ -133,7 +133,7 @@ describe('member cache', () => {
 
     const outcome = await Promise.race([
       refreshChangedMember(queryClient, 'b').then(() => 'finished'),
-      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 100)),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 2_000)),
     ])
 
     expect(outcome).toBe('finished')

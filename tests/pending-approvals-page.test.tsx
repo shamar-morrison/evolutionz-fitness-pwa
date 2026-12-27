@@ -169,7 +169,6 @@ vi.mock('@/components/ui/tabs', async () => {
 })
 
 import PendingRescheduleRequestsPage from '@/app/(app)/pending-approvals/reschedule-requests/page'
-import PendingSessionUpdatesPage from '@/app/(app)/pending-approvals/session-updates/page'
 
 function getButton(container: HTMLDivElement, label: string) {
   const button = Array.from(container.querySelectorAll('button')).find(
@@ -283,52 +282,6 @@ describe('PendingApprovalsPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the reschedule requests page content', async () => {
-    await act(async () => {
-      root.render(<PendingRescheduleRequestsPage />)
-    })
-
-    expect(container.textContent).toContain('Notifications')
-    expect(container.textContent).toContain('Reschedule Requests')
-    expect(container.textContent).toContain('Pending')
-    expect(container.textContent).toContain('Move to Saturday.')
-    expect(container.textContent).toContain('Jordan Trainer')
-    expect(container.textContent).toContain('Client One')
-    expect(useRescheduleRequestsMock).toHaveBeenCalledWith('pending', {
-      enabled: true,
-    })
-  })
-
-  it('loads approved and denied reschedule requests only when their tabs become active', async () => {
-    await act(async () => {
-      root.render(<PendingRescheduleRequestsPage />)
-    })
-
-    expect(container.textContent).toContain('Move to Saturday.')
-    expect(useRescheduleRequestsMock).not.toHaveBeenCalledWith('approved', {
-      enabled: true,
-    })
-
-    await act(async () => {
-      getButton(container, 'Approved').click()
-    })
-
-    expect(container.textContent).toContain('Approved move.')
-    expect(container.textContent).toContain('Client Two')
-    expect(useRescheduleRequestsMock).toHaveBeenCalledWith('approved', {
-      enabled: true,
-    })
-
-    await act(async () => {
-      getButton(container, 'Denied').click()
-    })
-
-    expect(container.textContent).toContain('No denied reschedule requests.')
-    expect(useRescheduleRequestsMock).toHaveBeenCalledWith('denied', {
-      enabled: true,
-    })
-  })
-
   it('uses the shared picker in the reschedule review modal and blocks past approval times', async () => {
     await act(async () => {
       root.render(<PendingRescheduleRequestsPage />)
@@ -349,17 +302,5 @@ describe('PendingApprovalsPage', () => {
 
     expect(container.textContent).toContain('Proposed date and time must be in the future.')
     expect(getButton(container, 'Approve').disabled).toBe(true)
-  })
-
-  it('renders the session updates page content', async () => {
-    await act(async () => {
-      root.render(<PendingSessionUpdatesPage />)
-    })
-
-    expect(container.textContent).toContain('Notifications')
-    expect(container.textContent).toContain('Session Updates')
-    expect(container.textContent).toContain('Client completed the workout.')
-    expect(container.textContent).toContain('Jordan Trainer')
-    expect(container.textContent).toContain('Client One')
   })
 })

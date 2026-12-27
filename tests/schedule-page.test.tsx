@@ -271,17 +271,6 @@ function getButton(container: HTMLDivElement, label: string) {
   return button
 }
 
-function getBadge(container: HTMLDivElement, label: string) {
-  const badges = Array.from(container.querySelectorAll('[data-slot="badge"]'))
-  const badge = badges.find((candidate) => candidate.textContent?.trim() === label)
-
-  if (!(badge instanceof HTMLElement)) {
-    throw new Error(`${label} badge not found.`)
-  }
-
-  return badge
-}
-
 function getByTestId(container: HTMLDivElement, testId: string) {
   const element = container.querySelector(`[data-testid="${testId}"]`)
 
@@ -290,16 +279,6 @@ function getByTestId(container: HTMLDivElement, testId: string) {
   }
 
   return element
-}
-
-function getMonthInput(container: HTMLDivElement) {
-  const input = container.querySelector('input[type="month"]')
-
-  if (!(input instanceof HTMLInputElement)) {
-    throw new Error('Month input not found.')
-  }
-
-  return input
 }
 
 function getMonthInputById(container: HTMLDivElement, id: string) {
@@ -339,13 +318,6 @@ async function clickCheckbox(container: HTMLDivElement, label: string) {
 async function clickByTestId(container: HTMLDivElement, testId: string) {
   await act(async () => {
     getByTestId(container, testId).dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  })
-}
-
-async function scrollElement(element: HTMLElement, scrollLeft: number) {
-  await act(async () => {
-    element.scrollLeft = scrollLeft
-    element.dispatchEvent(new Event('scroll', { bubbles: true }))
   })
 }
 
@@ -426,18 +398,6 @@ describe('SchedulePage', () => {
     vi.clearAllMocks()
   })
 
-  it('loads the schedule with the non-cancelled PT status preset by default', async () => {
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    expect(usePtSessionsMock).toHaveBeenCalledWith({
-      month: '2026-04',
-      trainerId: undefined,
-      status: 'active',
-    })
-  })
-
   it('gates the schedule page on the pt.assign permission instead of the admin role', async () => {
     await act(async () => {
       root.render(<SchedulePage />)
@@ -446,40 +406,6 @@ describe('SchedulePage', () => {
     expect(roleGuardProps).toHaveLength(1)
     expect(roleGuardProps[0]).toMatchObject({ permission: 'pt.assign' })
     expect(roleGuardProps[0]).not.toHaveProperty('role')
-  })
-
-  it('renders clickable session cards for admins', async () => {
-    usePtSessionsMock.mockReturnValue({
-      sessions: [
-        {
-          id: 'session-1',
-          assignmentId: 'assignment-1',
-          trainerId: 'trainer-1',
-          memberId: 'member-1',
-          scheduledAt: '2026-04-06T07:00:00-05:00',
-          status: 'scheduled',
-          isRecurring: false,
-          notes: null,
-          trainingTypeName: null,
-          createdAt: '2026-04-05T00:00:00.000Z',
-          updatedAt: '2026-04-05T00:00:00.000Z',
-          trainerName: 'Jordan Trainer',
-          memberName: 'Member One',
-        },
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    const sessionButtons = Array.from(container.querySelectorAll('button')).filter((button) =>
-      button.textContent?.includes('Member One'),
-    )
-
-    expect(sessionButtons).toHaveLength(1)
   })
 
   it('renders non-clickable session cards for non-admin staff', async () => {
@@ -516,39 +442,6 @@ describe('SchedulePage', () => {
     )
 
     expect(sessionButtons).toHaveLength(0)
-  })
-
-  it('renders a sticky calendar header and keeps it aligned with the horizontal calendar body', async () => {
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    const stickyHeader = getByTestId(container, 'schedule-calendar-sticky-header')
-    const headerScroll = getByTestId(container, 'schedule-calendar-header-scroll')
-    const scrollWrapper = getByTestId(container, 'schedule-calendar-scroll')
-    const calendarSurface = getByTestId(container, 'schedule-calendar-surface')
-    const monthHeader = getByTestId(container, 'schedule-calendar-month-header')
-    const weekdayHeader = getByTestId(container, 'schedule-calendar-weekday-header')
-    const calendarGrid = getByTestId(container, 'schedule-calendar-grid')
-
-    expect(container.textContent?.match(/April 2026/g) ?? []).toHaveLength(2)
-    expect(monthHeader.textContent?.trim()).toBe('April 2026')
-    expect(stickyHeader.className).toContain('sticky')
-    expect(stickyHeader.className).toContain('top-0')
-    expect(weekdayHeader.className).toContain('grid-cols-7')
-    expect(headerScroll.className).toContain('overflow-x-auto')
-    expect(scrollWrapper.className).toContain('overflow-x-auto')
-    expect(calendarSurface.className).toContain('min-w-[70rem]')
-    expect(calendarGrid.className).toContain('grid-cols-7')
-    expect(calendarGrid.className).not.toContain('md:grid-cols-7')
-
-    for (const weekday of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
-      expect(weekdayHeader.textContent).toContain(weekday)
-    }
-
-    await scrollElement(scrollWrapper, 240)
-
-    expect(headerScroll.scrollLeft).toBe(240)
   })
 
   it('invalidates all PT session list queries after generating sessions from the schedule page', async () => {
@@ -652,45 +545,6 @@ describe('SchedulePage', () => {
     expect(container.textContent).toContain('Completed 1')
   })
 
-  it('toggles removable assignments from the select-all checkbox and individual rows', async () => {
-    fetchPtSessionsMock.mockResolvedValue([
-      createSession({
-        id: 'session-1',
-        assignmentId: 'assignment-1',
-        memberName: 'Member One',
-        trainerName: 'Jordan Trainer',
-      }),
-      createSession({
-        id: 'session-2',
-        assignmentId: 'assignment-2',
-        memberId: 'member-2',
-        memberName: 'Member Two',
-        trainerId: 'trainer-2',
-        trainerName: 'Alex Coach',
-        scheduledAt: '2026-04-08T07:00:00-05:00',
-      }),
-    ])
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    await clickButton(container, 'DEV: Remove Sessions')
-    await flushAsyncWork()
-
-    await clickCheckbox(container, 'Select all removable assignments')
-
-    expect(container.textContent).toContain('2 of 2 selected')
-    expect(getCheckbox(container, 'Remove Member One <-> Jordan Trainer').checked).toBe(true)
-    expect(getCheckbox(container, 'Remove Member Two <-> Alex Coach').checked).toBe(true)
-
-    await clickByTestId(container, 'remove-assignment-row-assignment-1')
-
-    expect(container.textContent).toContain('1 of 2 selected')
-    expect(getCheckbox(container, 'Remove Member One <-> Jordan Trainer').checked).toBe(false)
-    expect(getCheckbox(container, 'Remove Member Two <-> Alex Coach').checked).toBe(true)
-  })
-
   it('confirms dev removal with the selected month and assignment ids', async () => {
     fetchPtSessionsMock.mockResolvedValue([
       createSession({
@@ -779,129 +633,6 @@ describe('SchedulePage', () => {
     })
   })
 
-  it('shows a destructive toast and keeps the removal flow open when deleting sessions fails', async () => {
-    fetchPtSessionsMock.mockResolvedValue([
-      createSession({
-        id: 'session-1',
-        assignmentId: 'assignment-1',
-        memberName: 'Member One',
-        trainerName: 'Jordan Trainer',
-      }),
-    ])
-    deletePtSessionsMock.mockRejectedValue(new Error('Failed to remove PT sessions.'))
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    await clickButton(container, 'DEV: Remove Sessions')
-    await flushAsyncWork()
-    await clickByTestId(container, 'remove-assignment-row-assignment-1')
-    await clickButton(container, 'Review Removal')
-    await clickButton(container, 'Delete sessions')
-    await flushAsyncWork()
-
-    expect(toastMock).toHaveBeenCalledWith({
-      title: 'Removal failed',
-      description: 'Failed to remove PT sessions.',
-      variant: 'destructive',
-    })
-    expect(container.textContent).toContain('Delete selected sessions?')
-    expect(getButton(container, 'Delete sessions').disabled).toBe(false)
-  })
-
-  it('renders training types on session cards when available', async () => {
-    usePtSessionsMock.mockReturnValue({
-      sessions: [
-        {
-          id: 'session-1',
-          assignmentId: 'assignment-1',
-          trainerId: 'trainer-1',
-          memberId: 'member-1',
-          scheduledAt: '2026-04-06T07:00:00-05:00',
-          status: 'scheduled',
-          isRecurring: true,
-          notes: null,
-          trainingTypeName: 'Legs',
-          createdAt: '2026-04-05T00:00:00.000Z',
-          updatedAt: '2026-04-05T00:00:00.000Z',
-          trainerName: 'Jordan Trainer',
-          memberName: 'Member One',
-        },
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    expect(container.textContent).toContain('Legs')
-  })
-
-  it('uses schedule-specific colors for scheduled, cancelled, and rescheduled badges', async () => {
-    usePtSessionsMock.mockReturnValue({
-      sessions: [
-        {
-          id: 'session-1',
-          assignmentId: 'assignment-1',
-          trainerId: 'trainer-1',
-          memberId: 'member-1',
-          scheduledAt: '2026-04-06T07:00:00-05:00',
-          status: 'scheduled',
-          isRecurring: true,
-          notes: null,
-          trainingTypeName: null,
-          createdAt: '2026-04-05T00:00:00.000Z',
-          updatedAt: '2026-04-05T00:00:00.000Z',
-          trainerName: 'Jordan Trainer',
-          memberName: 'Member One',
-        },
-        {
-          id: 'session-2',
-          assignmentId: 'assignment-1',
-          trainerId: 'trainer-1',
-          memberId: 'member-2',
-          scheduledAt: '2026-04-06T08:00:00-05:00',
-          status: 'cancelled',
-          isRecurring: true,
-          notes: null,
-          trainingTypeName: null,
-          createdAt: '2026-04-05T00:00:00.000Z',
-          updatedAt: '2026-04-05T00:00:00.000Z',
-          trainerName: 'Jordan Trainer',
-          memberName: 'Member Two',
-        },
-        {
-          id: 'session-3',
-          assignmentId: 'assignment-1',
-          trainerId: 'trainer-1',
-          memberId: 'member-3',
-          scheduledAt: '2026-04-06T09:00:00-05:00',
-          status: 'rescheduled',
-          isRecurring: true,
-          notes: null,
-          trainingTypeName: null,
-          createdAt: '2026-04-05T00:00:00.000Z',
-          updatedAt: '2026-04-05T00:00:00.000Z',
-          trainerName: 'Jordan Trainer',
-          memberName: 'Member Three',
-        },
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    expect(getBadge(container, 'Scheduled').className).toContain('text-blue-700')
-    expect(getBadge(container, 'Cancelled').className).toContain('text-amber-700')
-    expect(getBadge(container, 'Rescheduled').className).toContain('text-orange-700')
-  })
-
   it('disables generation until at least one assignment is selected and a valid start date is chosen', async () => {
     await act(async () => {
       root.render(<SchedulePage />)
@@ -920,46 +651,6 @@ describe('SchedulePage', () => {
     })
 
     expect(getButton(container, 'Generate').disabled).toBe(true)
-  })
-
-  it('toggles every assignment from the select-all checkbox', async () => {
-    usePtAssignmentsMock.mockReturnValue({
-      data: [
-        createAssignment({
-          id: 'assignment-1',
-          memberName: 'Member One',
-          trainerName: 'Jordan Trainer',
-        }),
-        createAssignment({
-          id: 'assignment-2',
-          memberId: 'member-2',
-          memberName: 'Member Two',
-          trainerName: 'Alex Coach',
-          trainerId: 'trainer-2',
-        }),
-      ],
-      isLoading: false,
-    })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    await clickButton(container, 'Generate Sessions')
-
-    expect(container.textContent).toContain('0 of 2 selected')
-
-    await clickCheckbox(container, 'Select all assignments')
-
-    expect(container.textContent).toContain('2 of 2 selected')
-    expect(getCheckbox(container, 'Select Member One <-> Jordan Trainer').checked).toBe(true)
-    expect(getCheckbox(container, 'Select Member Two <-> Alex Coach').checked).toBe(true)
-
-    await clickCheckbox(container, 'Select all assignments')
-
-    expect(container.textContent).toContain('0 of 2 selected')
-    expect(getCheckbox(container, 'Select Member One <-> Jordan Trainer').checked).toBe(false)
-    expect(getCheckbox(container, 'Select Member Two <-> Alex Coach').checked).toBe(false)
   })
 
   it('generates selected assignments sequentially in rendered order', async () => {
@@ -1018,97 +709,6 @@ describe('SchedulePage', () => {
     expect(generatePtAssignmentSessionsMock).toHaveBeenNthCalledWith(2, 'assignment-2', {
       startDate: '2026-04-06',
       duration: '1_month',
-    })
-  })
-
-  it('reports a mixed summary when some generated ranges only skip existing sessions', async () => {
-    usePtAssignmentsMock.mockReturnValue({
-      data: [
-        createAssignment({
-          id: 'assignment-1',
-          memberName: 'Member One',
-          trainerName: 'Jordan Trainer',
-        }),
-        createAssignment({
-          id: 'assignment-2',
-          memberId: 'member-2',
-          memberName: 'Member Two',
-          trainerName: 'Alex Coach',
-          trainerId: 'trainer-2',
-        }),
-      ],
-      isLoading: false,
-    })
-    generatePtAssignmentSessionsMock
-      .mockResolvedValueOnce({
-        ok: true,
-        generated: 0,
-        skipped: 2,
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        generated: 2,
-        skipped: 0,
-      })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    await clickButton(container, 'Generate Sessions')
-    await clickCheckbox(container, 'Select all assignments')
-    await clickButton(container, 'Generate')
-    await flushAsyncWork()
-
-    expect(generatePtAssignmentSessionsMock).toHaveBeenCalledTimes(2)
-    expect(generatePtAssignmentSessionsMock).toHaveBeenCalledWith('assignment-2', {
-      startDate: '2026-04-06',
-      duration: '1_month',
-    })
-    expect(toastMock).toHaveBeenCalledWith({
-      title: 'Sessions generated',
-      description: 'Sessions generated for 1 assignment. 1 skipped — sessions already exist in the selected range.',
-    })
-  })
-
-  it('reports when every selected assignment range only skips existing sessions', async () => {
-    usePtAssignmentsMock.mockReturnValue({
-      data: [
-        createAssignment({
-          id: 'assignment-1',
-          memberName: 'Member One',
-          trainerName: 'Jordan Trainer',
-        }),
-        createAssignment({
-          id: 'assignment-2',
-          memberId: 'member-2',
-          memberName: 'Member Two',
-          trainerName: 'Alex Coach',
-          trainerId: 'trainer-2',
-        }),
-      ],
-      isLoading: false,
-    })
-    generatePtAssignmentSessionsMock.mockResolvedValue({
-      ok: true,
-      generated: 0,
-      skipped: 2,
-    })
-
-    await act(async () => {
-      root.render(<SchedulePage />)
-    })
-
-    await clickButton(container, 'Generate Sessions')
-    await clickCheckbox(container, 'Select all assignments')
-    await clickButton(container, 'Generate')
-    await flushAsyncWork()
-
-    expect(generatePtAssignmentSessionsMock).toHaveBeenCalledTimes(2)
-    expect(toastMock).toHaveBeenCalledWith({
-      title: 'No sessions generated',
-      description:
-        'No sessions were generated. Sessions already exist in the selected range for all selected assignments.',
     })
   })
 

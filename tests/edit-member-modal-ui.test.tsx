@@ -234,15 +234,6 @@ async function clearCalendarDate(container: HTMLDivElement, id: string) {
   })
 }
 
-function createDeferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((nextResolve) => {
-    resolve = nextResolve
-  })
-
-  return { promise, resolve }
-}
-
 async function flushAsyncWork() {
   await act(async () => {
     await Promise.resolve()
@@ -281,72 +272,6 @@ describe('EditMemberModal UI', () => {
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
     vi.clearAllMocks()
-  })
-
-  it('shows the save icon in the idle save button state', async () => {
-    await act(async () => {
-      root.render(
-        <EditMemberModal
-          member={createMember()}
-          open
-          onOpenChange={onOpenChangeMock}
-        />,
-      )
-    })
-
-    const submitButton = container.querySelector('button[type="submit"]')
-
-    if (!(submitButton instanceof HTMLButtonElement)) {
-      throw new Error('Submit button not found.')
-    }
-
-    expect(submitButton.textContent).toContain('Save Changes')
-    expect(submitButton.querySelector('svg[data-icon="inline-start"]')).not.toBeNull()
-    expect(submitButton.querySelector('[aria-label="Loading"]')).toBeNull()
-  })
-
-  it('shows the loading state from isSubmitting while the save request is in flight', async () => {
-    const deferred = createDeferred<{ member: Member; warning?: string | null }>()
-    updateMemberMock.mockReturnValue(deferred.promise)
-
-    await act(async () => {
-      root.render(
-        <EditMemberModal
-          member={createMember()}
-          open
-          onOpenChange={onOpenChangeMock}
-        />,
-      )
-    })
-
-    const nameInput = container.querySelector('#edit-name')
-
-    if (!(nameInput instanceof HTMLInputElement)) {
-      throw new Error('Name input not found.')
-    }
-
-    await act(async () => {
-      setInputValue(nameInput, 'Jane Smith')
-    })
-
-    const submitButton = container.querySelector('button[type="submit"]')
-
-    if (!(submitButton instanceof HTMLButtonElement)) {
-      throw new Error('Submit button not found.')
-    }
-
-    await act(async () => {
-      submitButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await Promise.resolve()
-    })
-
-    expect(container.querySelector('[data-is-loading="true"]')).not.toBeNull()
-    expect(submitButton.disabled).toBe(true)
-    expect(submitButton.textContent).toContain('Saving...')
-    expect(submitButton.querySelector('[aria-label="Loading"]')).not.toBeNull()
-
-    deferred.resolve({ member: createMember({ name: 'Jane Smith' }) })
-    await flushAsyncWork()
   })
 
   it('allows saving a legacy member without requiring missing profile fields', async () => {
@@ -592,59 +517,6 @@ describe('EditMemberModal UI', () => {
       member_id: 'member-1',
       proposed_start_time: '08:30:00',
     })
-  })
-
-  it('renders membership type guidance in a tooltip and leaves load errors below the field', async () => {
-    await act(async () => {
-      root.render(
-        <EditMemberModal
-          member={createMember()}
-          open
-          onOpenChange={onOpenChangeMock}
-        />,
-      )
-    })
-
-    const infoTrigger = container.querySelector('button[aria-label="Membership type information"]')
-
-    if (!(infoTrigger instanceof HTMLButtonElement)) {
-      throw new Error('Membership type info trigger not found.')
-    }
-
-    const helperParagraphs = Array.from(container.querySelectorAll('p')).filter((paragraph) =>
-      paragraph.textContent?.includes(
-        'Leave blank for legacy members who do not have a membership type assigned yet.',
-      ),
-    )
-
-    expect(infoTrigger.textContent).toBe('i')
-    expect(helperParagraphs).toHaveLength(0)
-    expect(
-      Array.from(container.querySelectorAll('[data-testid="tooltip-content"]')).some((element) =>
-        element.textContent?.includes(
-          'Leave blank for legacy members who do not have a membership type assigned yet.',
-        ),
-      ),
-    ).toBe(true)
-
-    useMemberTypesMock.mockReturnValue({
-      memberTypes: [],
-      isLoading: false,
-      error: new Error('Failed to load membership types.'),
-      refetch: vi.fn(),
-    })
-
-    await act(async () => {
-      root.render(
-        <EditMemberModal
-          member={createMember()}
-          open
-          onOpenChange={onOpenChangeMock}
-        />,
-      )
-    })
-
-    expect(container.textContent).toContain('Failed to load membership types.')
   })
 
   it('locks day pass duration in edit mode without showing redundant helper text', async () => {

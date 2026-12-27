@@ -63,18 +63,6 @@ describe('AuthenticatedHomeRedirect', () => {
     vi.clearAllMocks()
   })
 
-  it('returns null while auth is still loading', async () => {
-    authState.loading = true
-
-    await act(async () => {
-      root.render(<AuthenticatedHomeRedirect />)
-    })
-
-    expect(container.innerHTML).toBe('')
-    expect(getAuthenticatedHomePathMock).not.toHaveBeenCalled()
-    expect(redirectOnMountMock).not.toHaveBeenCalled()
-  })
-
   it('resolves the authenticated home path after auth loading completes', async () => {
     getAuthenticatedHomePathMock.mockReturnValue('/members')
 

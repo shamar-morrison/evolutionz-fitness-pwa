@@ -214,7 +214,7 @@ describe('ClassAttendanceDialog', () => {
     vi.clearAllMocks()
   })
 
-  it('shows row-scoped loading feedback while attendance is toggled', async () => {
+  it('saves a change to attendance for only the person clicked', async () => {
     const deferred = createDeferred<ClassAttendanceRow>()
 
     updateClassAttendanceMock.mockImplementationOnce(() => deferred.promise)
@@ -251,9 +251,15 @@ describe('ClassAttendanceDialog', () => {
       pendingCheckbox.click()
     })
 
+    expect(updateClassAttendanceMock).toHaveBeenCalledExactlyOnceWith(
+      'class-1',
+      'session-1',
+      'attendance-1',
+      { marked_at: null, marked_by: null },
+    )
+    expect(createClassAttendanceMock).not.toHaveBeenCalled()
     expect(pendingCheckbox.disabled).toBe(true)
     expect(idleCheckbox.disabled).toBe(false)
-    expect(container.querySelectorAll('[aria-label="Loading"]')).toHaveLength(1)
 
     await act(async () => {
       deferred.resolve(
@@ -269,5 +275,16 @@ describe('ClassAttendanceDialog', () => {
     })
 
     expect(getCheckbox(container, 'Mark attendance for Client One').disabled).toBe(false)
+
+    await act(async () => {
+      getCheckbox(container, 'Mark attendance for Client Two').click()
+    })
+
+    expect(createClassAttendanceMock).toHaveBeenCalledExactlyOnceWith('class-1', 'session-1', {
+      member_id: 'member-2',
+      guest_profile_id: null,
+      marked_at: expect.any(String),
+      marked_by: 'user-1',
+    })
   })
 })

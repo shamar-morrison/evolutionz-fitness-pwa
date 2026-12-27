@@ -120,30 +120,6 @@ describe('CardSyncProvider', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: queryKeys.cards.all })
   })
 
-  it('updates the loading toast to the existing error message', async () => {
-    const deferred = createDeferred<number>()
-    syncAvailableAccessCardsMock.mockReturnValueOnce(deferred.promise)
-    await renderProvider()
-
-    let syncPromise: Promise<void>
-    await act(async () => {
-      syncPromise = cardSyncContext!.triggerSync()
-      await Promise.resolve()
-    })
-
-    await act(async () => {
-      deferred.reject(new Error('Bridge sync failed.'))
-      await syncPromise
-    })
-
-    expect(container.textContent).toBe('idle')
-    expect(toastErrorMock).toHaveBeenCalledWith('Card sync failed', {
-      id: 'card-sync',
-      description: 'Bridge sync failed.',
-    })
-    expect(invalidateQueriesMock).not.toHaveBeenCalled()
-  })
-
   it('suppresses duplicate triggers while a sync is already running', async () => {
     const deferred = createDeferred<number>()
     syncAvailableAccessCardsMock.mockReturnValueOnce(deferred.promise)

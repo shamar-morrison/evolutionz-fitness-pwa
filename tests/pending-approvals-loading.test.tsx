@@ -93,21 +93,7 @@ vi.mock('@/components/ui/dialog', () => ({
 
 import { PendingApprovalsPageContent } from '@/components/pending-approvals-page-content'
 
-function createDeferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((nextResolve) => {
-    resolve = nextResolve
-  })
 
-  return { promise, resolve }
-}
-
-async function flushAsyncWork() {
-  await act(async () => {
-    await Promise.resolve()
-    await Promise.resolve()
-  })
-}
 
 function getButton(container: HTMLDivElement, label: string) {
   const button = Array.from(container.querySelectorAll('button')).find(
@@ -182,47 +168,19 @@ describe('PendingApprovalsPageContent loading wiring', () => {
 
     container.remove()
     document.body.innerHTML = ''
+    vi.useRealTimers()
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
     vi.clearAllMocks()
   })
 
-  it('shows loading only on the clicked session update review action', async () => {
-    const deferred = createDeferred<void>()
-    reviewSessionUpdateRequestMock.mockReturnValue(deferred.promise)
-
-    await act(async () => {
-      root.render(<PendingApprovalsPageContent view="session-updates" />)
-    })
-
-    await act(async () => {
-      getButton(container, 'Review').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    const approveButton = getButton(container, 'Approve')
-    const denyButton = getButton(container, 'Deny')
-    const cancelButton = getButton(container, 'Cancel')
-
-    await act(async () => {
-      approveButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await Promise.resolve()
-    })
-
-    expect(container.querySelector('[data-is-loading="true"]')).not.toBeNull()
-    expect(approveButton.getAttribute('data-loading')).toBe('true')
-    expect(denyButton.getAttribute('data-loading')).toBe('false')
-    expect(cancelButton.getAttribute('data-loading')).toBe('false')
-    expect(approveButton.disabled).toBe(true)
-    expect(denyButton.disabled).toBe(true)
-    expect(cancelButton.disabled).toBe(true)
-
-    deferred.resolve()
-    await flushAsyncWork()
-  })
-
-  it('shows loading only on the clicked reschedule review action', async () => {
-    const deferred = createDeferred<void>()
-    reviewRescheduleRequestMock.mockReturnValue(deferred.promise)
+  it.each([
+    ['Approve', { status: 'approved', proposedAt: '2026-04-11T05:00', reviewNote: null }],
+    ['Deny', { status: 'denied', proposedAt: undefined, reviewNote: null }],
+  ])('saves the decision when a reschedule request is reviewed with %s', async (label, decision) => {
+    // Approving is blocked once the proposed time has passed.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-04-09T12:00:00.000Z') })
+    reviewRescheduleRequestMock.mockResolvedValue(undefined)
 
     await act(async () => {
       root.render(<PendingApprovalsPageContent view="reschedule-requests" />)
@@ -232,25 +190,11 @@ describe('PendingApprovalsPageContent loading wiring', () => {
       getButton(container, 'Review').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    const denyButton = getButton(container, 'Deny')
-    const approveButton = getButton(container, 'Approve')
-    const cancelButton = getButton(container, 'Cancel')
-
     await act(async () => {
-      denyButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await Promise.resolve()
+      getButton(container, label).dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    expect(container.querySelector('[data-is-loading="true"]')).not.toBeNull()
-    expect(denyButton.getAttribute('data-loading')).toBe('true')
-    expect(approveButton.getAttribute('data-loading')).toBe('false')
-    expect(cancelButton.getAttribute('data-loading')).toBe('false')
-    expect(denyButton.disabled).toBe(true)
-    expect(approveButton.disabled).toBe(true)
-    expect(cancelButton.disabled).toBe(true)
-
-    deferred.resolve()
-    await flushAsyncWork()
+    expect(reviewRescheduleRequestMock).toHaveBeenCalledExactlyOnceWith('reschedule-1', decision)
   })
 
   it('invalidates archived notifications after an approval review archives matching requests', async () => {
@@ -270,6 +214,10 @@ describe('PendingApprovalsPageContent loading wiring', () => {
       approveButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
+    expect(reviewSessionUpdateRequestMock).toHaveBeenCalledExactlyOnceWith(
+      'update-1',
+      expect.objectContaining({ status: 'approved' }),
+    )
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: queryKeys.notifications.all('admin-1'),
     })

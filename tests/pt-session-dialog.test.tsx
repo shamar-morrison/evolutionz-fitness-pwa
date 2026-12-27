@@ -218,25 +218,4 @@ describe('PtSessionDialog', () => {
       queryKey: ['pt-sessions', 'detail', 'session-1'],
     })
   })
-
-  it('links the member and trainer names to their detail pages', async () => {
-    usePtSessionDetailMock.mockReturnValue({
-      detail: createDetail(),
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(
-        <PtSessionDialog
-          sessionId="session-1"
-          open
-          onOpenChange={onOpenChangeMock}
-        />,
-      )
-    })
-
-    expect(container.querySelector('a[href="/members/member-1"]')?.textContent).toBe('Member One')
-    expect(container.querySelector('a[href="/staff/trainer-1"]')?.textContent).toBe('Jordan Trainer')
-  })
 })

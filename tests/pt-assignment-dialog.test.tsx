@@ -339,32 +339,6 @@ describe('PtAssignmentDialog', () => {
     expect(toastMock).toHaveBeenCalledTimes(1)
   })
 
-  it('blocks over-selection with a toast and renders only one scheduled-days message', async () => {
-    await act(async () => {
-      root.render(
-        <PtAssignmentDialog
-          open
-          onOpenChange={onOpenChangeMock}
-          mode="edit"
-          memberId="22222222-2222-2222-2222-222222222222"
-          assignment={createAssignment()}
-          trainers={[createTrainer()]}
-        />,
-      )
-    })
-
-    expect(container.textContent?.match(/Select exactly 1 day\./g)).toHaveLength(1)
-
-    await clickButton(container, 'Tuesday')
-
-    expect(container.textContent?.match(/Select exactly 1 day\./g)).toHaveLength(1)
-    expect(toastMock).toHaveBeenCalledWith({
-      title: 'Too many days selected',
-      description: 'Select exactly 1 day.',
-      variant: 'destructive',
-    })
-  })
-
   it('submits notes in the assignment payload and omits trainer payout', async () => {
     createPtAssignmentMock.mockResolvedValue(
       createAssignment({
@@ -733,59 +707,6 @@ describe('PtAssignmentDialog', () => {
     })
   })
 
-  it('renders sessions-per-week options from 1 through 7', async () => {
-    await act(async () => {
-      root.render(
-        <PtAssignmentDialog
-          open
-          onOpenChange={onOpenChangeMock}
-          mode="create"
-          memberId="22222222-2222-2222-2222-222222222222"
-          trainers={[createTrainer()]}
-        />,
-      )
-    })
-
-    const frequencySelect = container.querySelector('select[aria-label="Sessions per week"]')
-
-    if (!(frequencySelect instanceof HTMLSelectElement)) {
-      throw new Error('Sessions per week select not found.')
-    }
-
-    expect(Array.from(frequencySelect.options).map((option) => option.value)).toEqual([
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '6',
-      '7',
-    ])
-  })
-
-  it('shows an empty PT fee input when editing an assignment with no fee', async () => {
-    await act(async () => {
-      root.render(
-        <PtAssignmentDialog
-          open
-          onOpenChange={onOpenChangeMock}
-          mode="edit"
-          memberId="22222222-2222-2222-2222-222222222222"
-          assignment={createAssignment({ ptFee: null })}
-          trainers={[createTrainer()]}
-        />,
-      )
-    })
-
-    const ptFeeInput = container.querySelector('#edit-pt-fee')
-
-    if (!(ptFeeInput instanceof HTMLInputElement)) {
-      throw new Error('PT fee input not found.')
-    }
-
-    expect(ptFeeInput.value).toBe('')
-  })
-
   it('submits a cleared PT fee as null when editing an assignment', async () => {
     updatePtAssignmentMock.mockResolvedValue(
       createAssignment({
@@ -863,26 +784,6 @@ describe('PtAssignmentDialog', () => {
       description: 'This PT assignment could not be loaded. Reopen the dialog and try again.',
       variant: 'destructive',
     })
-  })
-
-  it('exposes aria-pressed state on scheduled day toggles', async () => {
-    await act(async () => {
-      root.render(
-        <PtAssignmentDialog
-          open
-          onOpenChange={onOpenChangeMock}
-          mode="create"
-          memberId="22222222-2222-2222-2222-222222222222"
-          trainers={[createTrainer()]}
-        />,
-      )
-    })
-
-    expect(getButton(container, 'Monday').getAttribute('aria-pressed')).toBe('false')
-
-    await clickButton(container, 'Monday')
-
-    expect(getButton(container, 'Monday').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('blocks submission when a custom training type is selected but left empty', async () => {

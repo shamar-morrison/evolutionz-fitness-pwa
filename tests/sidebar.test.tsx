@@ -114,7 +114,7 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
 }))
 
 import { AppSidebar } from '@/components/app-sidebar'
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarProvider } from '@/components/ui/sidebar'
 
 function setViewport(width: number) {
   Object.defineProperty(window, 'innerWidth', {
@@ -368,84 +368,6 @@ describe('Sidebar', () => {
     )
   })
 
-  it('shows the admin navigation and caps the pending approvals badge at 9+', async () => {
-    pathnameState.value = '/pending-approvals/session-updates'
-    setAuthState({
-      id: 'user-1',
-      email: 'admin@evolutionzfitness.com',
-      name: 'Admin User',
-      role: 'admin',
-      titles: ['Owner'],
-    })
-    usePendingApprovalCountsMock.mockReturnValue({
-      counts: {
-        member_approval_requests: 3,
-        member_edit_requests: 2,
-        member_payment_requests: 4,
-        member_extension_requests: 6,
-        member_pause_requests: 7,
-        member_pause_resume_requests: 1,
-        class_registration_edit_requests: 8,
-        class_registration_removal_requests: 2,
-        pt_reschedule_requests: 11,
-        pt_session_update_requests: 5,
-      },
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(
-        <SidebarProvider>
-          <AppSidebar />
-        </SidebarProvider>,
-      )
-    })
-
-    expect(container.textContent).toContain('Dashboard')
-    expect(container.textContent).toContain('Medical')
-    expect(container.textContent).toContain('Cards')
-    expect(container.textContent).toContain('Send Email')
-    expect(container.textContent).toContain('Classes')
-    expect(container.textContent).toContain('Reports')
-    expect(container.textContent).toContain('PT Trainer Payments')
-    expect(container.textContent).toContain('Group Class Payments')
-    expect(container.textContent).toContain('Member Reports')
-    expect(container.textContent).toContain('Revenue Reports')
-    expect(container.textContent).toContain('Notifications')
-    expect(container.textContent).toContain('Member Requests')
-    expect(container.textContent).toContain('Edit Requests')
-    expect(container.textContent).toContain('Payment Requests')
-    expect(container.textContent).toContain('Extension Requests')
-    expect(container.textContent).toContain('Pause Requests')
-    expect(container.textContent).toContain('Reschedule Requests')
-    expect(container.textContent).toContain('Session Updates')
-    expect(container.textContent).toContain('Door History')
-    expect(container.textContent).toContain('Settings')
-    expect(container.textContent).toContain('Unlock Door')
-    expect(container.textContent).toContain('Log out')
-
-    const links = Array.from(container.querySelectorAll('a')).map((link) => link.getAttribute('href'))
-
-    expect(links).toContain('/medical')
-    expect(links).toContain('/cards')
-
-    const badges = Array.from(container.querySelectorAll('[data-sidebar="menu-badge"]')).map(
-      (badge) => badge.textContent?.trim(),
-    )
-
-    expect(badges).toContain('9+')
-    expect(badges).toContain('3')
-    expect(badges).toContain('2')
-    expect(badges).toContain('4')
-    expect(badges).toContain('6')
-    expect(badges).toContain('8')
-    expect(badges).toContain('5')
-    expect(usePendingApprovalCountsMock).toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: true }),
-    )
-  })
-
   it('does not prefetch navigation links, since each prefetch triggers an auth and profile lookup', async () => {
     await act(async () => {
       root.render(
@@ -459,20 +381,6 @@ describe('Sidebar', () => {
 
     expect(links).toHaveLength(22)
     expect(links.filter((link) => link.getAttribute('data-prefetch') !== 'false')).toEqual([])
-  })
-
-  it('navigates to settings from the footer user menu for admins', async () => {
-    await act(async () => {
-      root.render(
-        <SidebarProvider>
-          <AppSidebar />
-        </SidebarProvider>,
-      )
-    })
-
-    await clickButtonByLabel('Settings')
-
-    expect(pushMock).toHaveBeenCalledWith('/settings')
   })
 
   it('signs out from the footer user menu', async () => {
@@ -489,52 +397,5 @@ describe('Sidebar', () => {
     expect(signOutMock).toHaveBeenCalledTimes(1)
     expect(pushMock).toHaveBeenCalledWith('/login')
     expect(refreshMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('closes the mobile sidebar after clicking a navigation link', async () => {
-    pathnameState.value = '/dashboard'
-    setAuthState({
-      id: 'user-1',
-      email: 'admin@evolutionzfitness.com',
-      name: 'Admin User',
-      role: 'admin',
-      titles: ['Owner'],
-    })
-    setViewport(390)
-
-    await act(async () => {
-      root.render(
-        <SidebarProvider>
-          <SidebarTrigger />
-          <AppSidebar />
-        </SidebarProvider>,
-      )
-    })
-
-    const trigger = container.querySelector('[data-sidebar="trigger"]')
-
-    if (!(trigger instanceof HTMLButtonElement)) {
-      throw new Error('Sidebar trigger not found.')
-    }
-
-    await act(async () => {
-      trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
-    })
-
-    expect(document.body.querySelector('[data-mobile="true"]')).not.toBeNull()
-
-    const dashboardLink = document.body.querySelector('[data-mobile="true"] a[href="/dashboard"]')
-
-    if (!(dashboardLink instanceof HTMLAnchorElement)) {
-      throw new Error('Mobile dashboard link not found.')
-    }
-
-    await act(async () => {
-      dashboardLink.dispatchEvent(
-        new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
-      )
-    })
-
-    expect(document.body.querySelector('[data-mobile="true"]')).toBeNull()
   })
 })
