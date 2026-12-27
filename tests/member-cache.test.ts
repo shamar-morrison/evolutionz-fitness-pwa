@@ -5,7 +5,12 @@ const { fetchMemberMock } = vi.hoisted(() => ({ fetchMemberMock: vi.fn() }))
 
 vi.mock('@/lib/members', () => ({ fetchMember: fetchMemberMock }))
 
-import { refreshChangedMember, refreshNewMember, removeDeletedMember } from '@/lib/member-cache'
+import {
+  refreshChangedMember,
+  refreshNewMember,
+  reloadAllMembers,
+  removeDeletedMember,
+} from '@/lib/member-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { Member } from '@/types'
 
@@ -178,6 +183,22 @@ describe('member cache', () => {
     expect(queryClient.getQueryData(queryKeys.members.detail('b'))).toMatchObject({
       name: 'New name',
     })
+  })
+
+  it('keeps a full reload that finished while the member was still loading', async () => {
+    const lateRequest = createDeferred<Member>()
+    saveList()
+    showOnScreen(LIST_KEY, vi.fn().mockResolvedValue([createMember('b', 'Newest name')]))
+    fetchMemberMock.mockReturnValue(lateRequest.promise)
+
+    const refresh = refreshChangedMember(queryClient, 'b')
+    await vi.waitFor(() => expect(fetchMemberMock).toHaveBeenCalledTimes(1))
+    await reloadAllMembers(queryClient)
+    lateRequest.resolve(createMember('b', 'Older name'))
+    await refresh
+
+    expect(readList()?.map(({ name }) => name)).toEqual(['Newest name'])
+    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(false)
   })
 
   it('keeps the newest answer when the same member is refreshed twice at once', async () => {

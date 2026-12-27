@@ -69,8 +69,10 @@ async function refreshMemberRow(queryClient: QueryClient, memberId: string, isNe
   // A request sent before the change could still answer with the old details.
   await queryClient.cancelQueries({ queryKey: detailKey, exact: true })
 
+  const listBeforeRequest = getEditableMembersList(queryClient)
+
   // Offline, fetchQuery would wait for the connection and hold up whoever is waiting on this refresh.
-  if (!getEditableMembersList(queryClient) || !onlineManager.isOnline()) {
+  if (!listBeforeRequest || !onlineManager.isOnline()) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: detailKey }),
       invalidateMembersList(queryClient),
@@ -92,6 +94,14 @@ async function refreshMemberRow(queryClient: QueryClient, memberId: string, isNe
       await invalidateMembersList(queryClient)
     }
 
+    return
+  }
+
+  // Row edits keep the list's time, so a new time means a full reload finished during this request.
+  // It started after the change, so its row is at least as new as this one.
+  if (
+    queryClient.getQueryState(queryKeys.members.all)?.dataUpdatedAt !== listBeforeRequest.updatedAt
+  ) {
     return
   }
 
