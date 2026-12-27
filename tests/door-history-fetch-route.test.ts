@@ -264,7 +264,7 @@ describe('POST /api/door-history/fetch', () => {
 
     const consoleWarnMock = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const pollResults: QueryResult<JobRecord>[] = [
-      ...Array.from({ length: 90 }, () => ({
+      ...Array.from({ length: 35 }, () => ({
         data: {
           id: 'job-123',
           status: 'processing' as const,
@@ -440,7 +440,7 @@ describe('POST /api/door-history/fetch', () => {
     expect(response.status).toBe(504)
     expect(upserts).toEqual([])
     expect(consoleWarnMock).toHaveBeenCalledWith(
-      '[door-history] Refresh bridge job job-123 for 2026-04-14 took 55.5s and timed out.',
+      '[door-history] Refresh bridge job job-123 for 2026-04-14 took 55.0s and timed out.',
     )
     await expect(response.json()).resolves.toEqual({
       ok: false,

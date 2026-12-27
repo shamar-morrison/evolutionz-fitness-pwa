@@ -10,6 +10,10 @@ const fetchMock = vi.hoisted(() => vi.fn(async () => []))
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 vi.mock('@/lib/members', () => ({ fetchMembers: fetchMock, fetchMember: fetchMock }))
 vi.mock('@/lib/member-types', () => ({ fetchMemberTypes: fetchMock }))
+vi.mock('@/lib/member-events', () => ({
+  MEMBER_EVENTS_PAGE_SIZE: 10,
+  fetchMemberEvents: fetchMock,
+}))
 vi.mock('@/lib/card-inventory', () => ({ fetchCardInventory: fetchMock }))
 vi.mock('@/lib/dashboard-members', () => ({
   fetchExpiringDashboardMembers: fetchMock,
@@ -23,6 +27,7 @@ vi.mock('@/lib/door-history', async () => ({
 import { useCardInventory } from '@/hooks/use-card-inventory'
 import { useExpiringDashboardMembers, useRecentDashboardMembers } from '@/hooks/use-dashboard-members'
 import { useDoorHistory } from '@/hooks/use-door-history'
+import { useMemberEvents } from '@/hooks/useMemberEvents'
 import { useMemberTypes } from '@/hooks/use-member-types'
 import { useMembers } from '@/hooks/use-members'
 
@@ -56,6 +61,7 @@ describe('data kept after leaving a page', () => {
     ['expiring members', () => useExpiringDashboardMembers()],
     ['door history', () => useDoorHistory('2026-04-09')],
     ['card inventory', () => useCardInventory()],
+    ['check-in history', () => useMemberEvents('member-1', 0)],
   ])('reuses %s on return, then drops them after half an hour away', async (_name, useData) => {
     function Page() {
       useData()

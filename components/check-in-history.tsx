@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { PaginationControls } from '@/components/pagination-controls'
 import {
   Table,
@@ -16,15 +17,17 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMemberEvents } from '@/hooks/useMemberEvents'
 import { MEMBER_EVENTS_PAGE_SIZE, formatMemberEventTime } from '@/lib/member-events'
-import { Clock } from 'lucide-react'
+import { queryKeys } from '@/lib/query-keys'
+import { Clock, RefreshCw } from 'lucide-react'
 
 type CheckInHistoryProps = {
   memberId: string
 }
 
 export function CheckInHistory({ memberId }: CheckInHistoryProps) {
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
-  const { data, isLoading, error, refetch } = useMemberEvents(memberId, page)
+  const { data, isLoading, isFetching, error, refetch } = useMemberEvents(memberId, page)
 
   useEffect(() => {
     setPage(0)
@@ -36,6 +39,10 @@ export function CheckInHistory({ memberId }: CheckInHistoryProps) {
   const showPagination = totalMatches > MEMBER_EVENTS_PAGE_SIZE
   const rangeStart = totalMatches === 0 ? 0 : page * MEMBER_EVENTS_PAGE_SIZE + 1
   const rangeEnd = Math.min((page + 1) * MEMBER_EVENTS_PAGE_SIZE, totalMatches)
+
+  // A new check-in moves rows between pages, so the other saved pages are out of date too.
+  const handleRefresh = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.members.allEvents(memberId) })
 
   if (error) {
     return (
@@ -63,6 +70,17 @@ export function CheckInHistory({ memberId }: CheckInHistoryProps) {
       <CardHeader className="flex flex-row items-center gap-2">
         <Clock className="h-5 w-5 text-muted-foreground" />
         <CardTitle>Check-In History</CardTitle>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="ml-auto"
+          onClick={() => void handleRefresh()}
+          disabled={isFetching}
+        >
+          <RefreshCw className={isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+          Refresh
+        </Button>
       </CardHeader>
       <CardContent>
         <div className="rounded-lg border">

@@ -14,6 +14,7 @@ export const queryKeys = {
   members: {
     all: ['members', 'all'] as const,
     detail: (id: string) => ['members', 'detail', id] as const,
+    allEvents: (id: string) => ['members', 'events', id] as const,
     events: (id: string, page: number) => ['members', 'events', id, page] as const,
   },
   memberPicker: {
