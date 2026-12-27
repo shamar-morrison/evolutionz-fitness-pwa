@@ -7,6 +7,7 @@ import { isMemberInStatusFilter, type MembersListStatusFilter } from '@/lib/memb
 import { refreshNewMember, reloadAllMembers } from '@/lib/member-cache'
 import { fetchMember as fetchPersistedMember, fetchMembers as fetchPersistedMembers } from '@/lib/members'
 import { matchesMemberSearch } from '@/lib/member-search'
+import { KEEP_UNUSED_QUERY_MS } from '@/lib/query-cache-times'
 import { queryKeys } from '@/lib/query-keys'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -38,6 +39,7 @@ export function useMembers(options: UseMembersOptions = {}) {
     queryFn: fetchPersistedMembers,
     placeholderData: keepPreviousData,
     staleTime: 10 * 60 * 1000,
+    gcTime: KEEP_UNUSED_QUERY_MS,
   })
 
   useEffect(() => subscribeToSessionMemberOverrides(setSessionMemberOverrides), [])

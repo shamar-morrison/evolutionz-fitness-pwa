@@ -5,6 +5,7 @@ import {
   fetchExpiringDashboardMembers,
   fetchRecentDashboardMembers,
 } from '@/lib/dashboard-members'
+import { KEEP_UNUSED_QUERY_MS } from '@/lib/query-cache-times'
 import { queryKeys } from '@/lib/query-keys'
 import type { DashboardMemberListItem } from '@/types'
 
@@ -19,6 +20,7 @@ function useDashboardMembersQuery(
     queryKey,
     queryFn,
     staleTime: DASHBOARD_MEMBER_STALE_TIME,
+    gcTime: KEEP_UNUSED_QUERY_MS,
     refetchOnWindowFocus: false,
   })
 
