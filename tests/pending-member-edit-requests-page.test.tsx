@@ -81,6 +81,7 @@ import {
   formatAccessDate,
 } from '@/lib/member-access-time'
 import type { MemberEditRequest } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createRequest(overrides: Partial<MemberEditRequest> = {}): MemberEditRequest {
   return {
@@ -246,9 +247,6 @@ describe('PendingMemberEditRequestsPage', () => {
       queryKey: ['memberEditRequests'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberEditRequests', 'pending'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['members', 'all'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
@@ -263,9 +261,7 @@ describe('PendingMemberEditRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
   })
 
   it('denies a request with a rejection reason', async () => {
@@ -300,9 +296,7 @@ describe('PendingMemberEditRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
   })
 
   it('shows access window diffs when they are part of a request', async () => {

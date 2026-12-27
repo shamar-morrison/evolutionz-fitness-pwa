@@ -403,10 +403,7 @@ export function AddMemberModal({ open, onOpenChange, onSuccess }: AddMemberModal
       }
 
       handleOpenChange(false)
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.pending }),
-      ])
+      void queryClient.invalidateQueries({ queryKey: queryKeys.memberApprovalRequests.all })
       onSuccess?.()
       setShowSubmissionReminder(true)
     } catch (error) {

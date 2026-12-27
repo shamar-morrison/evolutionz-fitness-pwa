@@ -264,20 +264,8 @@ export function ClassRegistrationDialog({
 
     try {
       const registration = await createClassRegistration(classItem.id, payload)
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.classes.registrations(classItem.id, ''),
-          exact: false,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.classes.all,
-          exact: false,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ['classes', 'sessions', classItem.id],
-          exact: false,
-        }),
-      ])
+      // Covers registrations and sessions, whose keys start with this one.
+      await queryClient.invalidateQueries({ queryKey: queryKeys.classes.all })
 
       try {
         onRegistered?.(registration)

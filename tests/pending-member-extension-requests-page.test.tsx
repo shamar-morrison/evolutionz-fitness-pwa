@@ -76,6 +76,7 @@ vi.mock('@/components/ui/skeleton', () => ({
 
 import { PendingMemberExtensionRequestsPage } from '@/components/pending-member-extension-requests-page'
 import type { MemberExtensionRequest } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 const FIXED_NOW = new Date('2026-04-11T12:00:00.000Z')
 
@@ -184,9 +185,6 @@ describe('PendingMemberExtensionRequestsPage', () => {
       queryKey: ['memberExtensionRequests'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberExtensionRequests', 'pending'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['members', 'all'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
@@ -201,9 +199,7 @@ describe('PendingMemberExtensionRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'admin-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'admin-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Extension request approved',
       description: undefined,

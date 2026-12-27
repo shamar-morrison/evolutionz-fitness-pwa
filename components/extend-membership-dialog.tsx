@@ -93,10 +93,7 @@ export function ExtendMembershipDialog({
         await createMemberExtensionRequest(member.id, {
           duration_days: durationDays,
         })
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.pending }),
-        ])
+        await queryClient.invalidateQueries({ queryKey: queryKeys.memberExtensionRequests.all })
         onOpenChange(false)
         toast({
           title: 'Request submitted',

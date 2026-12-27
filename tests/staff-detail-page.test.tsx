@@ -354,7 +354,7 @@ describe('StaffDetailPage', () => {
 
     expect(setStaffSuspendedMock).toHaveBeenCalledWith('staff-1', false)
     expect(container.textContent).not.toContain('Suspend staff account?')
-    expect(invalidateQueriesMock).toHaveBeenCalled()
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ['staff'] }]])
   })
 
   it('opens a confirmation dialog before suspending a staff account', async () => {
@@ -380,7 +380,7 @@ describe('StaffDetailPage', () => {
     await clickButton(container, 'Confirm')
 
     expect(setStaffSuspendedMock).toHaveBeenCalledWith('staff-1', true)
-    expect(invalidateQueriesMock).toHaveBeenCalled()
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ['staff'] }]])
   })
 
   it('shows archived access status with archived priority over suspension', async () => {

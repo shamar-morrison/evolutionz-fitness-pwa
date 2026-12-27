@@ -40,7 +40,6 @@ export function PendingMemberPauseRequestsPage() {
     const invalidations = [
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingApprovalCounts.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPauseRequests.pending }),
       queryClient.invalidateQueries({ queryKey: queryKeys.members.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.memberPicker.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(memberId) }),
@@ -51,14 +50,6 @@ export function PendingMemberPauseRequestsPage() {
     if (profile?.id) {
       invalidations.push(
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({ queryKey: queryKeys.notifications.archived(profile.id) }),
-      )
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.notifications.unreadCount(profile.id),
-        }),
       )
     }
 

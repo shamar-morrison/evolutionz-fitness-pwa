@@ -92,6 +92,7 @@ vi.mock('@/lib/member-extension-requests', () => ({
 
 import { ExtendMembershipDialog } from '@/components/extend-membership-dialog'
 import type { Member } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createMember(overrides: Partial<Member> = {}): Member {
   return {
@@ -262,9 +263,7 @@ describe('ExtendMembershipDialog', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberExtensionRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberExtensionRequests', 'pending'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(onOpenChangeMock).toHaveBeenCalledWith(false)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Request submitted',

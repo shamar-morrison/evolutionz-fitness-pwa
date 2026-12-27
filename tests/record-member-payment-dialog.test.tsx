@@ -293,6 +293,7 @@ vi.mock('@/components/ui/tabs', async () => {
 
 import { RecordMemberPaymentDialog } from '@/components/record-member-payment-dialog'
 import type { Member, MemberTypeRecord } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createMember(overrides: Partial<Member> = {}): Member {
   return {
@@ -628,9 +629,7 @@ describe('RecordMemberPaymentDialog', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberPaymentRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberPaymentRequests', 'pending'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Request submitted',
       description: 'Payment request submitted for admin approval',

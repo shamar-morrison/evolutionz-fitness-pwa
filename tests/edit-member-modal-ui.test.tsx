@@ -136,6 +136,7 @@ vi.mock('@/components/ui/select', () => ({
 
 import { EditMemberModal } from '@/components/edit-member-modal'
 import type { Member, MemberTypeRecord } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createMember(overrides: Partial<Member> = {}): Member {
   return {
@@ -531,9 +532,7 @@ describe('EditMemberModal UI', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberEditRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberEditRequests', 'pending'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Request submitted',
       description: 'Edit request submitted for admin approval',

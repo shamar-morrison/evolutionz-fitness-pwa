@@ -288,6 +288,7 @@ vi.mock('@/components/ui/select', async () => {
 
 import { AddMemberModal } from '@/components/add-member-modal'
 import type { AvailableAccessCard, Member, MemberApprovalRequest, MemberTypeRecord } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createRequest(overrides: Partial<MemberApprovalRequest> = {}): MemberApprovalRequest {
   return {
@@ -572,9 +573,7 @@ describe('AddMemberModal', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberApprovalRequests'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberApprovalRequests', 'pending'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(addMemberMock).not.toHaveBeenCalled()
     expect(uploadMemberPhotoMock).not.toHaveBeenCalled()
     expect(uploadMemberApprovalRequestPhotoMock).not.toHaveBeenCalled()

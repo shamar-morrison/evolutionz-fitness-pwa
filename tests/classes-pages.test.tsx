@@ -1203,7 +1203,7 @@ describe('classes pages', () => {
         payment_received: true,
       }),
     )
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(3)
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ['classes'] }]])
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Registration submitted',

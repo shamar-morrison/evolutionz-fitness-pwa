@@ -151,6 +151,7 @@ vi.mock('@/components/ui/select', async () => {
 
 import { PendingMemberRequestsPage } from '@/components/pending-member-requests-page'
 import type { MemberApprovalRequest } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createRequest(overrides: Partial<MemberApprovalRequest> = {}): MemberApprovalRequest {
   return {
@@ -334,17 +335,12 @@ describe('PendingMemberRequestsPage', () => {
       queryKey: ['memberApprovalRequests'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberApprovalRequests', 'pending'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['members', 'all'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Member approved',
     })
@@ -385,9 +381,7 @@ describe('PendingMemberRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(toastMock).toHaveBeenCalledWith({
       title: 'Member request denied',
     })

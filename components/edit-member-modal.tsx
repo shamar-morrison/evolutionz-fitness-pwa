@@ -511,10 +511,7 @@ export function EditMemberModal({
         })
 
         handleOpenChange(false)
-        void Promise.all([
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.pending }),
-        ])
+        void queryClient.invalidateQueries({ queryKey: queryKeys.memberEditRequests.all })
         onSuccess?.()
         toast({
           title: 'Request submitted',
@@ -597,7 +594,6 @@ export function EditMemberModal({
         try {
           const compressedPhoto = await compressImage(photoFile.file)
           await uploadMemberPhoto(member.id, compressedPhoto)
-          void queryClient.invalidateQueries({ queryKey: queryKeys.members.detail(member.id) })
         } catch (photoError) {
           console.error('Failed to upload member photo:', photoError)
           toast({

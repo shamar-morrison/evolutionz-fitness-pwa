@@ -265,7 +265,7 @@ describe('MedicalAssignmentDetailPage', () => {
     await flushAsyncWork()
 
     expect(completeMedicalAssignmentMock).toHaveBeenCalledWith('assignment-1')
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(3)
+    expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ['medical'] }]])
     expect(pushMock).toHaveBeenCalledWith('/medical')
     expect(container.querySelector('[data-testid="confirm-dialog"]')).toBeNull()
 

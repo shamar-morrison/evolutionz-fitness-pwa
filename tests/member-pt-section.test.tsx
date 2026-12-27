@@ -183,6 +183,7 @@ import { MemberPtSection } from '@/components/member-pt-section'
 import { queryKeys } from '@/lib/query-keys'
 import type { TrainerClient } from '@/lib/pt-scheduling'
 import type { Profile } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createTrainer(overrides: Partial<Profile> = {}): Profile {
   return {
@@ -343,7 +344,7 @@ describe('MemberPtSection', () => {
       cancelFutureSessions: true,
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.ptScheduling.trainerAssignments('trainer-1'),
+      queryKey: queryKeys.ptScheduling.assignments,
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: queryKeys.staff.detail('trainer-1'),
@@ -507,13 +508,7 @@ describe('MemberPtSection', () => {
     await flushAsyncWork()
 
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.ptScheduling.assignment('assignment-new'),
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.ptScheduling.trainerAssignments('trainer-1'),
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: queryKeys.ptScheduling.trainerAssignments('trainer-2'),
+      queryKey: queryKeys.ptScheduling.assignments,
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: queryKeys.staff.detail('trainer-1'),
@@ -521,6 +516,7 @@ describe('MemberPtSection', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: queryKeys.staff.detail('trainer-2'),
     })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
   })
 
   it('renders a read-only PT summary for front desk staff and hides financial and assignment actions', async () => {

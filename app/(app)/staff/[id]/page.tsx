@@ -67,12 +67,9 @@ function StaffDetailPageContent() {
     setAvatarPhotoUrl(profile?.photoUrl ?? null)
   }, [profile?.photoUrl])
 
+  // Covers the archived list and this profile, whose keys start with this one.
   const invalidateStaffQueries = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.staff.archived }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.staff.detail(profileId) }),
-    ])
+    queryClient.invalidateQueries({ queryKey: queryKeys.staff.all })
 
   const handleDeletePhoto = async () => {
     if (!profile) {

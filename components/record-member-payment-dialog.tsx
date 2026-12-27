@@ -237,10 +237,7 @@ export function RecordMemberPaymentDialog({
   }
 
   const invalidateRequestQueries = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.pending }),
-    ])
+    await queryClient.invalidateQueries({ queryKey: queryKeys.memberPaymentRequests.all })
   }
 
   const handleMembershipSubmit = async () => {

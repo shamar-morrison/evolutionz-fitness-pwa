@@ -74,6 +74,7 @@ vi.mock('@/components/ui/skeleton', () => ({
 }))
 
 import { PendingClassRegistrationRequestsPage } from '@/components/pending-class-registration-requests-page'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createEditRequest(
   overrides: Partial<ClassRegistrationEditRequest> = {},
@@ -168,6 +169,7 @@ describe('PendingClassRegistrationRequestsPage', () => {
     })
 
     await clickButton(container, 'Approve')
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
 
     expect(container.textContent).not.toContain('Receipt preview registration-1')
   })
@@ -193,6 +195,7 @@ describe('PendingClassRegistrationRequestsPage', () => {
     })
 
     await clickButton(container, 'Approve')
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
 
     expect(container.textContent).toContain('Receipt preview registration-1')
   })

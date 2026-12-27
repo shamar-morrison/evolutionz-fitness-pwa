@@ -175,10 +175,7 @@ export function EditStaffModal({ profile, open, onOpenChange, onSuccess }: EditS
       }
 
       handleOpenChange(false)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.staff.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.staff.detail(profile.id) }),
-      ])
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff.all })
       onSuccess?.()
 
       if (photoUploadError) {

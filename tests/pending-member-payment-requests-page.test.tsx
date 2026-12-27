@@ -77,6 +77,7 @@ vi.mock('@/components/ui/skeleton', () => ({
 import { PendingMemberPaymentRequestsPage } from '@/components/pending-member-payment-requests-page'
 import { MEMBERSHIP_DATES_UPDATE_APPROVAL_NOTICE } from '@/components/pending-membership-dates-update-notice'
 import type { MemberPaymentRequest } from '@/types'
+import { expectNoOverlappingInvalidations } from '@/tests/support/query-invalidation'
 
 function createRequest(overrides: Partial<MemberPaymentRequest> = {}): MemberPaymentRequest {
   return {
@@ -251,9 +252,6 @@ describe('PendingMemberPaymentRequestsPage', () => {
       queryKey: ['memberPaymentRequests'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['memberPaymentRequests', 'pending'],
-    })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['memberPayments'],
     })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
@@ -265,9 +263,7 @@ describe('PendingMemberPaymentRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
     expect(container.textContent).toContain('Payment request approved')
     expect(container.textContent).toContain('Send Receipt')
   })
@@ -304,9 +300,7 @@ describe('PendingMemberPaymentRequestsPage', () => {
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: ['notifications', 'user-1'],
     })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({
-      queryKey: ['notifications', 'user-1', 'unread-count'],
-    })
+    await expectNoOverlappingInvalidations(invalidateQueriesMock)
   })
 
   it('allows concurrent payment reviews without disabling other visible requests', async () => {
