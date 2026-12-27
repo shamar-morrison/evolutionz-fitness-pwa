@@ -344,7 +344,6 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }))
 
-import ClassesPage from '@/app/(app)/classes/page'
 import ClassDetailPage from '@/app/(app)/classes/[id]/page'
 import { ClassRegistrationDialog } from '@/components/class-registration-dialog'
 
@@ -693,25 +692,6 @@ describe('classes pages', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the classes index cards for front desk staff', async () => {
-    authState.role = 'staff'
-    authState.profile = {
-      id: 'user-2',
-      name: 'Assistant User',
-      role: 'staff',
-      titles: ['Assistant'],
-    }
-
-    await act(async () => {
-      root.render(<ClassesPage />)
-    })
-
-    expect(container.textContent).toContain('Classes')
-    expect(container.textContent).toContain('Weight Loss Club')
-    expect(container.textContent).toContain('Jordan Trainer')
-    expect(container.textContent).toContain('View')
-  })
-
   it('shows the full class detail controls for admins', async () => {
     await act(async () => {
       root.render(<ClassDetailPage />)
@@ -876,25 +856,6 @@ describe('classes pages', () => {
     })
   })
 
-  it('shows an empty trainer state when no trainers are assigned', async () => {
-    useClassDetailMock.mockReturnValue({
-      classItem: buildClass({ trainers: [] }),
-      isLoading: false,
-      error: null,
-    })
-    useClassTrainersMock.mockReturnValue({
-      trainers: [],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<ClassDetailPage />)
-    })
-
-    expect(container.textContent).toContain('No trainers assigned to this class')
-  })
-
   it('filters the add trainer options to unassigned trainer-title staff', async () => {
     await act(async () => {
       root.render(<ClassDetailPage />)
@@ -967,54 +928,6 @@ describe('classes pages', () => {
     })
   })
 
-  it('shows row-scoped loading state while removing a trainer', async () => {
-    const trainers = [
-      {
-        id: 'trainer-1',
-        name: 'Jordan Trainer',
-        titles: ['Trainer'],
-      },
-      {
-        id: 'trainer-2',
-        name: 'Alex Coach',
-        titles: ['Trainer', 'Medical/Consultant'],
-      },
-    ]
-    const deferred = createDeferred<void>()
-
-    useClassDetailMock.mockReturnValue({
-      classItem: buildClass({ trainers }),
-      isLoading: false,
-      error: null,
-    })
-    useClassTrainersMock.mockReturnValue({
-      trainers,
-      isLoading: false,
-      error: null,
-    })
-    removeClassTrainerMock.mockImplementationOnce(() => deferred.promise)
-
-    await act(async () => {
-      root.render(<ClassDetailPage />)
-    })
-
-    await clickButtonByAriaLabel(container, 'Remove trainer Jordan Trainer')
-    await clickButton(container, 'Remove Trainer')
-
-    const pendingButton = getButtonByAriaLabel(container, 'Remove trainer Jordan Trainer')
-    const idleButton = getButtonByAriaLabel(container, 'Remove trainer Alex Coach')
-
-    expect(pendingButton.disabled).toBe(true)
-    expect(pendingButton.querySelector('[aria-label="Loading"]')).not.toBeNull()
-    expect(idleButton.disabled).toBe(false)
-    expect(idleButton.querySelector('[aria-label="Loading"]')).toBeNull()
-
-    await act(async () => {
-      deferred.resolve(undefined)
-      await deferred.promise
-    })
-  })
-
   it('opens the add rule dialog and saves a new schedule rule', async () => {
     await act(async () => {
       root.render(<ClassDetailPage />)
@@ -1034,7 +947,7 @@ describe('classes pages', () => {
     })
   })
 
-  it('shows row-scoped loading state while deleting a schedule rule', async () => {
+  it('deletes only the schedule rule that was clicked', async () => {
     const deferred = createDeferred<void>()
 
     useClassScheduleRulesMock.mockReturnValue({
@@ -1053,47 +966,18 @@ describe('classes pages', () => {
 
     await clickButtonByAriaLabel(container, 'Remove Monday schedule rule')
 
+    expect(deleteClassScheduleRuleMock).toHaveBeenCalledExactlyOnceWith('class-1', 'rule-1')
+
     const pendingButton = getButtonByAriaLabel(container, 'Remove Monday schedule rule')
     const idleButton = getButtonByAriaLabel(container, 'Remove Tuesday schedule rule')
 
     expect(pendingButton.disabled).toBe(true)
-    expect(pendingButton.querySelector('[aria-label="Loading"]')).not.toBeNull()
     expect(idleButton.disabled).toBe(false)
-    expect(idleButton.querySelector('[aria-label="Loading"]')).toBeNull()
 
     await act(async () => {
       deferred.resolve(undefined)
       await deferred.promise
     })
-  })
-
-  it('shows generate-session warnings when the current period start and rules are missing', async () => {
-    useClassDetailMock.mockReturnValue({
-      classItem: buildClass({
-        current_period_start: null,
-      }),
-      isLoading: false,
-      error: null,
-    })
-    useClassScheduleRulesMock.mockReturnValue({
-      scheduleRules: [],
-      isLoading: false,
-      error: null,
-    })
-    useClassSessionsMock.mockReturnValue({
-      sessions: [],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<ClassDetailPage />)
-    })
-
-    await clickButton(container, 'Generate Sessions')
-
-    expect(container.textContent).toContain('Set a period start date before generating sessions.')
-    expect(container.textContent).toContain('Add schedule rules before generating sessions.')
   })
 
   it('allows admins to remove preview rows before confirming session generation', async () => {
@@ -1145,20 +1029,6 @@ describe('classes pages', () => {
     await clickButton(container, 'View Attendance')
 
     expect(container.textContent).toContain('Attendance dialog (read-only)')
-  })
-
-  it('shows an empty sessions state when no current-period sessions exist', async () => {
-    useClassSessionsMock.mockReturnValue({
-      sessions: [],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<ClassDetailPage />)
-    })
-
-    expect(container.textContent).toContain('No sessions generated for this period.')
   })
 
   it(

@@ -54,6 +54,29 @@ describe('permissions', () => {
     expect(permissions.has('payments.viewHistory')).toBe(false)
   })
 
+  it.each<[string, Permission[]]>([
+    ['Trainer', []],
+    ['Administrative Assistant', ['door.unlock', 'members.recordPayment', 'payments.viewHistory']],
+    ['Assistant', ['door.unlock', 'members.recordPayment']],
+    ['Medical', ['medical.readVisitNotes']],
+  ])('limits what a staff member titled %s can do with money, doors, records and staff', (title, allowed) => {
+    const permissions = resolvePermissions('staff', [title])
+    const sensitive: Permission[] = [
+      'door.unlock',
+      'medical.readVisitNotes',
+      'members.delete',
+      'members.recordPayment',
+      'members.suspend',
+      'payments.viewHistory',
+      'reports.view',
+      'settings.manage',
+      'staff.manage',
+      'staff.suspend',
+    ]
+
+    expect(sensitive.filter((permission) => permissions.has(permission))).toEqual(allowed)
+  })
+
   it('gives administrative assistants the correct permission set', () => {
     const permissions = resolvePermissions('staff', ['Administrative Assistant'])
 

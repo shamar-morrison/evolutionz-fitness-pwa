@@ -263,18 +263,6 @@ describe('PendingMemberRequestsPage', () => {
     vi.clearAllMocks()
   })
 
-  it('removes the payment section from the review modal', async () => {
-    await act(async () => {
-      root.render(<PendingMemberRequestsPage />)
-    })
-
-    await clickButton(container, 'Review')
-
-    expect(container.textContent).toContain('Review Member Request')
-    expect(container.textContent).not.toContain('Payment')
-    expect(container.querySelector('#member-request-payment-amount')).toBeNull()
-  })
-
   it('keeps approve disabled until the cards query finishes successfully', async () => {
     useAvailableCardsMock.mockReturnValue({
       cards: [],

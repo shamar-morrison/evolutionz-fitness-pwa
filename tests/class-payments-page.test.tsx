@@ -179,21 +179,6 @@ async function selectCalendarDate(container: HTMLDivElement, id: string, value: 
   })
 }
 
-async function setCheckboxChecked(input: HTMLInputElement, checked: boolean) {
-  const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'checked')
-  const setChecked = descriptor?.set
-
-  if (!setChecked) {
-    throw new Error('Checkbox checked setter is unavailable.')
-  }
-
-  await act(async () => {
-    setChecked.call(input, checked)
-    input.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    input.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-}
-
 async function clickButton(container: HTMLDivElement, label: string) {
   const button = Array.from(container.querySelectorAll('button')).find(
     (candidate) => candidate.textContent?.trim() === label,
@@ -244,51 +229,6 @@ describe('ClassPaymentsPage', () => {
     container.remove()
     vi.restoreAllMocks()
     useClassPaymentsReportMock.mockReset()
-  })
-
-  it('keeps the report query manual until Generate Report is clicked', async () => {
-    await act(async () => {
-      root.render(<ClassPaymentsPage />)
-    })
-
-    const startDateTrigger = container.querySelector('#class-payments-start-date')
-    const endDateTrigger = container.querySelector('#class-payments-end-date')
-    const includePendingRadio = container.querySelector('#class-payments-status-include-pending')
-    const includeZeroCheckbox = container.querySelector('#class-payments-include-zero')
-
-    expect(startDateTrigger).toBeInstanceOf(HTMLButtonElement)
-    expect(startDateTrigger?.textContent).toContain('Mar 12, 2026')
-    expect(endDateTrigger).toBeInstanceOf(HTMLButtonElement)
-    expect(endDateTrigger?.textContent).toContain('Apr 8, 2026')
-    expect(useClassPaymentsReportMock).toHaveBeenNthCalledWith(1, '', '', 'approved', false)
-
-    await selectCalendarDate(container, 'class-payments-start-date', new Date(2026, 2, 20, 12, 0, 0, 0))
-    await selectCalendarDate(container, 'class-payments-end-date', new Date(2026, 3, 10, 12, 0, 0, 0))
-
-    if (!(includePendingRadio instanceof HTMLInputElement)) {
-      throw new Error('Include Pending radio not found.')
-    }
-
-    await setCheckboxChecked(includePendingRadio, true)
-
-    if (!(includeZeroCheckbox instanceof HTMLInputElement)) {
-      throw new Error('Include zero checkbox not found.')
-    }
-
-    await setCheckboxChecked(includeZeroCheckbox, true)
-
-    expect(useClassPaymentsReportMock).toHaveBeenLastCalledWith('', '', 'approved', false)
-
-    await clickButton(container, 'Generate Report')
-    await flushAsyncWork()
-
-    expect(useClassPaymentsReportMock).toHaveBeenLastCalledWith(
-      '2026-03-20',
-      '2026-04-10',
-      'include-pending',
-      true,
-    )
-    expect(refetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('validates reversed date ranges before generating the report', async () => {

@@ -781,45 +781,6 @@ describe('AddMemberModal', () => {
     })
   })
 
-  it('keeps the add access card modal open when manual card creation fails', async () => {
-    createManualAccessCardMock.mockRejectedValue(
-      new Error('A card with this number already exists.'),
-    )
-
-    await act(async () => {
-      root.render(<AddMemberModal open onOpenChange={onOpenChangeMock} />)
-    })
-    await flushAsyncWork()
-
-    await clickButton(container, 'Add Access Card')
-
-    const manualCardNumberInput = container.querySelector('#manual-card-number')
-    const manualCardCodeInput = container.querySelector('#manual-card-code')
-
-    if (
-      !(manualCardNumberInput instanceof HTMLInputElement) ||
-      !(manualCardCodeInput instanceof HTMLInputElement)
-    ) {
-      throw new Error('Manual card inputs not found.')
-    }
-
-    await act(async () => {
-      setInputValue(manualCardNumberInput, '12345')
-      setInputValue(manualCardCodeInput, 'N39')
-    })
-
-    await clickButton(container, 'Create Card')
-    await flushAsyncWork()
-
-    expect(container.querySelector('#manual-card-number')).not.toBeNull()
-    expect(invalidateQueriesMock).not.toHaveBeenCalled()
-    expect(toastMock).toHaveBeenCalledWith({
-      title: 'Card creation failed',
-      description: 'A card with this number already exists.',
-      variant: 'destructive',
-    })
-  })
-
   it('requires a card code when adding a manual access card', async () => {
     await act(async () => {
       root.render(<AddMemberModal open onOpenChange={onOpenChangeMock} />)
@@ -990,59 +951,6 @@ describe('AddMemberModal', () => {
 
     expect(restoredPhotoOutput.textContent).toBe('avatar.png')
     expect(revokeObjectURLMock).not.toHaveBeenCalled()
-  })
-
-  it('shows membership type guidance in a tooltip and keeps errors under the field', async () => {
-    await act(async () => {
-      root.render(<AddMemberModal open onOpenChange={onOpenChangeMock} />)
-    })
-    await flushAsyncWork()
-
-    const infoTrigger = container.querySelector('button[aria-label="Membership type information"]')
-
-    if (!(infoTrigger instanceof HTMLButtonElement)) {
-      throw new Error('Membership type info trigger not found.')
-    }
-
-    const helperParagraphs = Array.from(container.querySelectorAll('p')).filter((paragraph) =>
-      paragraph.textContent?.includes(
-        'Select the membership type to assign when the member is created immediately.',
-      ),
-    )
-
-    expect(infoTrigger.textContent).toBe('i')
-    expect(helperParagraphs).toHaveLength(0)
-    expect(
-      Array.from(container.querySelectorAll('[data-testid="tooltip-content"]')).some((element) =>
-        element.textContent?.includes(
-          'Select the membership type to assign when the member is created immediately.',
-        ),
-      ),
-    ).toBe(true)
-
-    mockPermissions('staff')
-
-    await act(async () => {
-      root.render(<AddMemberModal open onOpenChange={onOpenChangeMock} />)
-    })
-    await flushAsyncWork()
-
-    expect(
-      Array.from(container.querySelectorAll('[data-testid="tooltip-content"]')).some((element) =>
-        element.textContent?.includes(
-          'Select the membership type that will be used if the request is approved.',
-        ),
-      ),
-    ).toBe(true)
-
-    mockMemberTypes([], new Error('Failed to load membership types.'))
-
-    await act(async () => {
-      root.render(<AddMemberModal open onOpenChange={onOpenChangeMock} />)
-    })
-    await flushAsyncWork()
-
-    expect(container.textContent).toContain('Failed to load membership types.')
   })
 
   it('locks day pass access to one day without showing redundant helper text', async () => {

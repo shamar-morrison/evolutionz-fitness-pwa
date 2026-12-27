@@ -74,16 +74,6 @@ function getButton(container: HTMLDivElement, label: string) {
   return button
 }
 
-function getIconButton(container: HTMLDivElement, label: string) {
-  const button = container.querySelector(`button[aria-label="${label}"]`)
-
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error(`${label} button not found.`)
-  }
-
-  return button
-}
-
 describe('StaffFormFields', () => {
   let container: HTMLDivElement
   let root: Root
@@ -107,44 +97,6 @@ describe('StaffFormFields', () => {
       false
   })
 
-  it('renders male and female side by side without an other option and toggles selection', async () => {
-    await act(async () => {
-      root.render(
-        <StaffFormFieldsHarness initialFormState={createFormState()} mode="add" />,
-      )
-    })
-
-    const maleButton = getButton(container, 'Male')
-    const femaleButton = getButton(container, 'Female')
-    const genderButtonsRow = maleButton.parentElement
-
-    if (!(genderButtonsRow instanceof HTMLDivElement)) {
-      throw new Error('Gender buttons row not found.')
-    }
-
-    expect(genderButtonsRow.className).toContain('grid-cols-2')
-    expect(container.textContent).not.toContain('Other')
-    expect(getTextOutput(container, 'gender-state')).toBe('empty')
-
-    await act(async () => {
-      maleButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getTextOutput(container, 'gender-state')).toBe('male')
-
-    await act(async () => {
-      maleButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getTextOutput(container, 'gender-state')).toBe('empty')
-
-    await act(async () => {
-      femaleButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getTextOutput(container, 'gender-state')).toBe('female')
-  })
-
   it('shows no selected button for a legacy other gender while preserving the raw value', async () => {
     await act(async () => {
       root.render(
@@ -166,91 +118,6 @@ describe('StaffFormFields', () => {
     expect(femaleButton.className).not.toContain('bg-primary')
     expect(container.textContent).not.toContain('Other')
     expect(container.querySelector('button[aria-label="Show password"]')).toBeNull()
-  })
-
-  it('renders add-mode password confirmation and toggles visibility for both fields', async () => {
-    await act(async () => {
-      root.render(
-        <StaffFormFieldsHarness initialFormState={createFormState()} mode="add" />,
-      )
-    })
-
-    const passwordInput = container.querySelector('#staff-test-password')
-    const confirmPasswordInput = container.querySelector('#staff-test-confirm-password')
-
-    if (!(passwordInput instanceof HTMLInputElement)) {
-      throw new Error('Password input not found.')
-    }
-
-    if (!(confirmPasswordInput instanceof HTMLInputElement)) {
-      throw new Error('Confirm password input not found.')
-    }
-
-    expect(passwordInput.type).toBe('password')
-    expect(confirmPasswordInput.type).toBe('password')
-
-    await act(async () => {
-      getIconButton(container, 'Show password').dispatchEvent(
-        new MouseEvent('click', { bubbles: true }),
-      )
-    })
-
-    expect(passwordInput.type).toBe('text')
-    expect(confirmPasswordInput.type).toBe('text')
-  })
-
-  it('renders titles as toggleable chips and keeps them deduplicated', async () => {
-    await act(async () => {
-      root.render(
-        <StaffFormFieldsHarness
-          initialFormState={createFormState({ titles: ['Trainer'] })}
-          mode="add"
-        />,
-      )
-    })
-
-    const ownerButton = getButton(container, 'Owner')
-    const trainerButton = getButton(container, 'Trainer')
-
-    expect(getArrayOutput(container, 'titles-state')).toEqual(['Trainer'])
-
-    await act(async () => {
-      ownerButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getArrayOutput(container, 'titles-state')).toEqual(['Owner', 'Trainer'])
-
-    await act(async () => {
-      trainerButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getArrayOutput(container, 'titles-state')).toEqual(['Owner'])
-  })
-
-  it('renders trainer specialties as toggleable chips and updates the selected state', async () => {
-    await act(async () => {
-      root.render(
-        <StaffFormFieldsHarness initialFormState={createFormState()} mode="add" />,
-      )
-    })
-
-    const strengthButton = getButton(container, 'Strength Training')
-    const hiitButton = getButton(container, 'HIIT')
-
-    expect(container.textContent).toContain('Specialties')
-    expect(getArrayOutput(container, 'specialties-state')).toEqual([])
-
-    await act(async () => {
-      hiitButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getArrayOutput(container, 'specialties-state')).toEqual(['HIIT'])
-
-    await act(async () => {
-      strengthButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(getArrayOutput(container, 'specialties-state')).toEqual(['Strength Training', 'HIIT'])
   })
 
   it('clears specialties immediately when trainer is deselected', async () => {

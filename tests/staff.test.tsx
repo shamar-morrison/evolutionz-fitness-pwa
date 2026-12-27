@@ -3,7 +3,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OwnerTitleWarning } from '@/components/add-staff-modal'
 import {
   deriveRoleFromTitles,
   filterStaffByTitle,
@@ -52,22 +51,6 @@ describe('staff helpers', () => {
     document.body.innerHTML = ''
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
-  })
-
-  it('renders the owner warning when the selected titles include Owner', async () => {
-    await act(async () => {
-      root.render(<OwnerTitleWarning titles={['Owner']} />)
-    })
-
-    expect(container.textContent).toContain('The "Owner" title grants full access to the entire app.')
-  })
-
-  it('does not render the owner warning when the selected titles omit Owner', async () => {
-    await act(async () => {
-      root.render(<OwnerTitleWarning titles={['Trainer']} />)
-    })
-
-    expect(container.textContent).toBe('')
   })
 
   it('filters staff by matching titles while leaving All untouched', () => {

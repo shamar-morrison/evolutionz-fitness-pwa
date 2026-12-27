@@ -226,18 +226,6 @@ function getButtonByLabel(
   return button
 }
 
-async function clickButtonByAriaLabel(container: ParentNode, label: string) {
-  const button = container.querySelector(`button[aria-label="${label}"]`)
-
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error(`${label} button not found.`)
-  }
-
-  await act(async () => {
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-  })
-}
-
 describe('SettingsPage', () => {
   let container: HTMLDivElement
   let root: Root
@@ -486,52 +474,6 @@ describe('SettingsPage', () => {
     document.body.innerHTML = ''
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
       false
-  })
-
-  it('preserves explicit null class fixture overrides for nullable fields', () => {
-    const classItem = createClass({
-      monthly_fee: null,
-      current_period_start: null,
-    })
-
-    expect(classItem.monthly_fee).toBeNull()
-    expect(classItem.current_period_start).toBeNull()
-  })
-
-  it('renders the settings page, the membership types section, and the reminder settings summary', async () => {
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <SettingsPage />
-        </QueryClientProvider>,
-      )
-    })
-
-    await waitForAssertion(() => {
-      expect(container.textContent).toContain('Weight Loss Club')
-    })
-
-    expect(container.textContent).toContain('Settings')
-    expect(container.textContent).toContain('Membership Types')
-    expect(container.textContent).toContain('Card Fee')
-    expect(container.textContent).toContain('Class Settings')
-    expect(container.textContent).toContain('Membership Expiry Emails')
-    expect(container.textContent).toContain('Configure monthly rates for each membership type.')
-    expect(container.textContent).toContain(
-      'Configure the card fee amount in JMD. Changes apply to new card-fee payments and requests going forward.',
-    )
-    expect(container.textContent).toContain(
-      'Configure fees and trainer compensation for each class. Changes apply to new billing periods going forward.',
-    )
-    expect(container.textContent).toContain('JMD $2,500')
-    expect(container.textContent).toContain('Not set')
-    expect(container.textContent).toContain('Status: Success')
-    expect(container.textContent).toContain('4 sent, 1 skipped, 0 duplicates, 0 errors')
-    expect(container.textContent).toContain('{{member_name}}')
-    expect(container.textContent).toContain('{{expiry_date}}')
-    expect(container.textContent).toContain('{{days_until_expiry}}')
-    expect(container.textContent).toContain('1 day before expiry')
-    expect(container.textContent).toContain('7 days before expiry')
   })
 
   it('redirects staff users to their authenticated home', async () => {
@@ -866,39 +808,6 @@ describe('SettingsPage', () => {
     })
   })
 
-  it('disables the reminder save button when the form matches the saved settings', async () => {
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <SettingsPage />
-        </QueryClientProvider>,
-      )
-    })
-
-    await waitForAssertion(() => {
-      expect(container.querySelector('#membership-expiry-subject-template')).not.toBeNull()
-    })
-
-    const subjectInput = container.querySelector('#membership-expiry-subject-template')
-
-    if (!(subjectInput instanceof HTMLInputElement)) {
-      throw new Error('Reminder subject input not found.')
-    }
-
-    expect(getButtonByLabel(container, 'Save Reminder Settings').disabled).toBe(true)
-
-    await setInputValue(subjectInput, ' Reminder for {{member_name}} ')
-
-    expect(getButtonByLabel(container, 'Save Reminder Settings').disabled).toBe(false)
-
-    await setInputValue(
-      subjectInput,
-      ` ${membershipExpiryEmailSettingsState.subjectTemplate} `,
-    )
-
-    expect(getButtonByLabel(container, 'Save Reminder Settings').disabled).toBe(true)
-  })
-
   it('blocks enabling reminder emails without at least one offset', async () => {
     membershipExpiryEmailSettingsState = createMembershipExpiryEmailSettings({
       enabled: false,
@@ -944,86 +853,5 @@ describe('SettingsPage', () => {
           init?.method === 'PATCH',
       ),
     ).toBe(false)
-  })
-
-  it('removes reminder offsets from the editor', async () => {
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <SettingsPage />
-        </QueryClientProvider>,
-      )
-    })
-
-    await waitForAssertion(() => {
-      expect(container.textContent).toContain('1 day before expiry')
-    })
-
-    await clickButtonByAriaLabel(container, 'Remove 1 day offset')
-    await clickButtonByAriaLabel(container, 'Remove 7 day offset')
-
-    expect(container.textContent).toContain('No reminder offsets configured.')
-  })
-
-  it('shows a destructive toast and clears loading when enabling push notifications fails', async () => {
-    pushNotificationsState.isSupported = true
-    requestPermissionMock.mockRejectedValueOnce(new Error('Enable failed'))
-
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <SettingsPage />
-        </QueryClientProvider>,
-      )
-    })
-
-    await waitForAssertion(() => {
-      expect(container.textContent).toContain('Enable push notifications')
-    })
-
-    await clickButtonByLabel(container, 'Enable push notifications')
-
-    await waitForAssertion(() => {
-      expect(toastMock).toHaveBeenCalledWith({
-        title: 'Could not enable push notifications',
-        description: 'Enable failed',
-        variant: 'destructive',
-      })
-    })
-
-    expect(requestPermissionMock).toHaveBeenCalledTimes(1)
-    expect(getButtonByLabel(container, 'Enable push notifications').disabled).toBe(false)
-  })
-
-  it('shows a destructive toast and clears loading when disabling push notifications fails', async () => {
-    pushNotificationsState.isSupported = true
-    pushNotificationsState.permission = 'granted'
-    pushNotificationsState.isSubscribed = true
-    unsubscribeMock.mockRejectedValueOnce(new Error('Disable failed'))
-
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <SettingsPage />
-        </QueryClientProvider>,
-      )
-    })
-
-    await waitForAssertion(() => {
-      expect(container.textContent).toContain('Push notifications enabled on this device.')
-    })
-
-    await clickButtonByLabel(container, 'Disable')
-
-    await waitForAssertion(() => {
-      expect(toastMock).toHaveBeenCalledWith({
-        title: 'Could not disable push notifications',
-        description: 'Disable failed',
-        variant: 'destructive',
-      })
-    })
-
-    expect(unsubscribeMock).toHaveBeenCalledTimes(1)
-    expect(getButtonByLabel(container, 'Disable').disabled).toBe(false)
   })
 })

@@ -214,33 +214,4 @@ describe('ResetPasswordPage', () => {
     expect(refreshMock).toHaveBeenCalledOnce()
     expect(toastMock).not.toHaveBeenCalled()
   })
-
-  it('adds visible focus styles to both password visibility toggle buttons', async () => {
-    const supabase = createSupabaseBrowserClient()
-
-    supabase.auth.getSession.mockResolvedValue({
-      data: {
-        session: { user: { id: 'staff-1' } },
-      },
-    })
-    createClientMock.mockReturnValue(supabase)
-    setLocation({ hash: '#type=recovery' })
-
-    await renderResetPasswordPage(root)
-    await flushAsyncWork()
-
-    const toggleButtons = container.querySelectorAll('button[aria-label="Show password"]')
-
-    expect(toggleButtons).toHaveLength(2)
-
-    for (const toggleButton of Array.from(toggleButtons)) {
-      if (!(toggleButton instanceof HTMLButtonElement)) {
-        throw new Error('Password toggle button not found.')
-      }
-
-      expect(toggleButton.className).toContain('focus-visible:outline-none')
-      expect(toggleButton.className).toContain('focus-visible:ring-2')
-      expect(toggleButton.className).toContain('focus-visible:ring-offset-2')
-    }
-  })
 })

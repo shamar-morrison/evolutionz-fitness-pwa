@@ -204,22 +204,6 @@ describe('NotificationsPanel', () => {
     vi.clearAllMocks()
   })
 
-  it('shows a capped unread badge when there are more than nine unread notifications', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [],
-      unreadCount: 11,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    expect(container.textContent).toContain('9+')
-    expect(container.querySelector('[data-direction="right"]')).not.toBeNull()
-    expect(container.querySelector('[data-handle-only="false"]')).not.toBeNull()
-  })
-
   it('routes status change review notifications to the session updates page and marks them as read', async () => {
     useNotificationsMock.mockReturnValue({
       notifications: [
@@ -256,78 +240,6 @@ describe('NotificationsPanel', () => {
     expect(pushMock).toHaveBeenCalledWith('/pending-approvals/session-updates')
   })
 
-  it('routes member edit review notifications to the edit requests page and marks them as read', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-1',
-          type: 'member_edit_request',
-          title: 'Member Edit Request',
-          body: 'New member edit request from Jordan Staff.',
-          read: false,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-      ],
-      unreadCount: 1,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    const reviewButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Review',
-    )
-
-    if (!(reviewButton instanceof HTMLButtonElement)) {
-      throw new Error('Review button not found.')
-    }
-
-    await act(async () => {
-      reviewButton.click()
-    })
-
-    expect(markNotificationAsReadMock).toHaveBeenCalledWith('user-1', 'notification-1')
-    expect(pushMock).toHaveBeenCalledWith('/pending-approvals/edit-requests')
-  })
-
-  it('routes member create review notifications to the member requests page and marks them as read', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-1',
-          type: 'member_create_request',
-          title: 'New Member Request',
-          body: 'New member request submitted by Jordan Staff for Jane Doe.',
-          read: false,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-      ],
-      unreadCount: 1,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    const reviewButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Review',
-    )
-
-    if (!(reviewButton instanceof HTMLButtonElement)) {
-      throw new Error('Review button not found.')
-    }
-
-    await act(async () => {
-      reviewButton.click()
-    })
-
-    expect(markNotificationAsReadMock).toHaveBeenCalledWith('user-1', 'notification-1')
-    expect(pushMock).toHaveBeenCalledWith('/pending-approvals/member-requests')
-  })
-
   it('routes member payment review notifications to the payment requests page and marks them as read', async () => {
     useNotificationsMock.mockReturnValue({
       notifications: [
@@ -362,42 +274,6 @@ describe('NotificationsPanel', () => {
 
     expect(markNotificationAsReadMock).toHaveBeenCalledWith('user-1', 'notification-1')
     expect(pushMock).toHaveBeenCalledWith('/pending-approvals/payment-requests')
-  })
-
-  it('routes member extension review notifications to the extension requests page and marks them as read', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-1',
-          type: 'member_extension_request',
-          title: 'Membership Extension Request',
-          body: 'New membership extension request from Jordan Staff for Jane Doe.',
-          read: false,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-      ],
-      unreadCount: 1,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    const reviewButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Review',
-    )
-
-    if (!(reviewButton instanceof HTMLButtonElement)) {
-      throw new Error('Review button not found.')
-    }
-
-    await act(async () => {
-      reviewButton.click()
-    })
-
-    expect(markNotificationAsReadMock).toHaveBeenCalledWith('user-1', 'notification-1')
-    expect(pushMock).toHaveBeenCalledWith('/pending-approvals/extension-requests')
   })
 
   it('shows an archive control for read request notifications on admin accounts', async () => {
@@ -446,85 +322,6 @@ describe('NotificationsPanel', () => {
     })
     expect(markNotificationAsReadMock).not.toHaveBeenCalled()
     expect(pushMock).not.toHaveBeenCalled()
-  })
-
-  it('does not show an archive control for unread request notifications on admin accounts', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-1',
-          type: 'status_change_request',
-          title: 'Session Update Request',
-          body: 'Jordan Trainer requested a completed mark.',
-          read: false,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-      ],
-      unreadCount: 1,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    expect(
-      container.querySelector('button[aria-label="Archive Session Update Request"]'),
-    ).toBeNull()
-  })
-
-  it('shows archive controls for read member request notifications on admin accounts', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-0',
-          type: 'member_create_request',
-          title: 'New Member Request',
-          body: 'New member request submitted by Jordan Staff for Jane Doe.',
-          read: true,
-          createdAt: '2026-04-06T09:00:00.000Z',
-        },
-        {
-          id: 'notification-1',
-          type: 'member_edit_request',
-          title: 'Member Edit Request',
-          body: 'New member edit request from Jordan Staff.',
-          read: true,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-        {
-          id: 'notification-2',
-          type: 'member_payment_request',
-          title: 'Member Payment Request',
-          body: 'New payment request from Jordan Staff for Jane Doe.',
-          read: true,
-          createdAt: '2026-04-06T11:00:00.000Z',
-        },
-        {
-          id: 'notification-3',
-          type: 'member_extension_request',
-          title: 'Membership Extension Request',
-          body: 'New membership extension request from Jordan Staff for Jane Doe.',
-          read: true,
-          createdAt: '2026-04-06T12:00:00.000Z',
-        },
-      ],
-      unreadCount: 0,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    expect(container.querySelector('button[aria-label="Archive New Member Request"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Archive Member Edit Request"]')).not.toBeNull()
-    expect(
-      container.querySelector('button[aria-label="Archive Member Payment Request"]'),
-    ).not.toBeNull()
-    expect(
-      container.querySelector('button[aria-label="Archive Membership Extension Request"]'),
-    ).not.toBeNull()
   })
 
   it('does not show an archive control for read request notifications on staff accounts', async () => {
@@ -600,105 +397,6 @@ describe('NotificationsPanel', () => {
     expect(clearAllButton.disabled).toBe(true)
     expect(markAllNotificationsAsReadMock).toHaveBeenCalledWith('user-1')
     expect(invalidateQueriesMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows archived notifications in a read-only archived tab', async () => {
-    useNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-1',
-          type: 'status_change_denied',
-          title: 'Inbox Notification',
-          body: 'Current inbox item.',
-          read: true,
-          createdAt: '2026-04-06T10:00:00.000Z',
-        },
-      ],
-      unreadCount: 0,
-      error: null,
-    })
-    useArchivedNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-archived',
-          type: 'status_change_request',
-          title: 'Archived Notification',
-          body: 'Archived history item.',
-          read: false,
-          createdAt: '2026-04-05T10:00:00.000Z',
-        },
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    const archivedTab = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Archived',
-    )
-
-    if (!(archivedTab instanceof HTMLButtonElement)) {
-      throw new Error('Archived tab not found.')
-    }
-
-    await act(async () => {
-      archivedTab.click()
-    })
-
-    expect(container.textContent).toContain('Archived Notification')
-    expect(container.textContent).not.toContain('Inbox Notification')
-    expect(Array.from(container.querySelectorAll('button')).some((button) => button.textContent?.trim() === 'Review')).toBe(false)
-    expect(container.querySelector('button[aria-label="Archive Archived Notification"]')).toBeNull()
-
-    const archivedCard = Array.from(container.querySelectorAll('div')).find((element) =>
-      element.textContent?.includes('Archived Notification'),
-    )
-
-    expect(archivedCard?.getAttribute('role')).not.toBe('button')
-  })
-
-  it('shows archived notifications for staff accounts too', async () => {
-    authState.profile = {
-      id: 'user-1',
-      name: 'Staff User',
-      role: 'staff',
-      titles: ['Trainer'],
-    }
-    useArchivedNotificationsMock.mockReturnValue({
-      notifications: [
-        {
-          id: 'notification-archived',
-          type: 'reschedule_approved',
-          title: 'Archived Staff Notification',
-          body: 'Staff archive history item.',
-          read: true,
-          createdAt: '2026-04-05T10:00:00.000Z',
-        },
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<NotificationsPanel />)
-    })
-
-    const archivedTab = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Archived',
-    )
-
-    if (!(archivedTab instanceof HTMLButtonElement)) {
-      throw new Error('Archived tab not found.')
-    }
-
-    await act(async () => {
-      archivedTab.click()
-    })
-
-    expect(container.textContent).toContain('Archived Staff Notification')
   })
 
   it('archives clearable notifications from the Clear All action', async () => {

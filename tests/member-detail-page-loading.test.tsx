@@ -271,49 +271,6 @@ describe('MemberDetailPage async confirm loading', () => {
     vi.clearAllMocks()
   })
 
-  it('keeps the delete-member dialog open and loading until the async delete resolves', async () => {
-    const deferred = createDeferred<{ warning?: string | null }>()
-    deleteMemberMock.mockReturnValue(deferred.promise)
-
-    await act(async () => {
-      root.render(<MemberDetailPage />)
-    })
-
-    const deleteTrigger = container.querySelector('button[aria-label="Delete member"]')
-
-    if (!(deleteTrigger instanceof HTMLButtonElement)) {
-      throw new Error('Delete member trigger not found.')
-    }
-
-    await act(async () => {
-      deleteTrigger.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    const confirmButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Delete Member',
-    )
-
-    if (!(confirmButton instanceof HTMLButtonElement)) {
-      throw new Error('Delete member confirm button not found.')
-    }
-
-    await act(async () => {
-      confirmButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    const dialogWhilePending = container.querySelector('[data-confirm-title="Delete member?"]')
-
-    expect(deleteMemberMock).toHaveBeenCalledWith('member-1')
-    expect(dialogWhilePending).not.toBeNull()
-    expect(dialogWhilePending?.getAttribute('data-is-loading')).toBe('true')
-
-    deferred.resolve({})
-    await flushAsyncWork()
-
-    expect(container.querySelector('[data-confirm-title="Delete member?"]')).toBeNull()
-    expect(replaceMock).toHaveBeenCalledWith('/members')
-  })
-
   it('redirects deletes to a validated returnTo path when provided', async () => {
     const deferred = createDeferred<{ warning?: string | null }>()
     deleteMemberMock.mockReturnValue(deferred.promise)

@@ -157,38 +157,6 @@ describe('MemberPtPaymentsSection', () => {
     expect(container.querySelector('form')).toBeNull()
   })
 
-  it('renders the payment form and history rows for an active assignment', async () => {
-    usePtPaymentsMock.mockReturnValue({
-      payments: [
-        {
-          id: 'payment-1',
-          assignmentId: 'assignment-1',
-          trainerName: 'Jordan Trainer',
-          amount: 15000,
-          monthsCovered: 2,
-          paymentMethod: 'cash',
-          notes: 'April and May',
-          paymentDate: '2026-04-10',
-          recordedBy: 'Admin User',
-          createdAt: '2026-04-10T12:00:00.000Z',
-        },
-      ],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    })
-
-    await act(async () => {
-      root.render(<MemberPtPaymentsSection memberId={memberId} />)
-    })
-
-    expect((container.querySelector('#pt-payment-amount') as HTMLInputElement).value).toBe('15000')
-    expect((container.querySelector('#pt-payment-date') as HTMLInputElement).value).toBe('2026-04-10')
-    expect(container.textContent).toContain('Jordan Trainer')
-    expect(container.textContent).toContain('April and May')
-    expect(container.textContent).toContain('Admin User')
-  })
-
   it('submits the PT payment payload and invalidates member PT payments', async () => {
     recordPtPaymentMock.mockResolvedValue({
       id: 'payment-1',

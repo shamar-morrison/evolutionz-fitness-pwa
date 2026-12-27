@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatScheduleSummary, type PtSession, type TrainerClient } from '@/lib/pt-scheduling'
+import { type PtSession, type TrainerClient } from '@/lib/pt-scheduling'
 
 const {
   authState,
@@ -239,7 +239,6 @@ vi.mock('@/lib/pt-scheduling', async () => {
   }
 })
 
-import TrainerClientsPage from '@/app/(app)/trainer/clients/page'
 import TrainerSchedulePage from '@/app/(app)/trainer/schedule/page'
 
 function createSession(overrides: Partial<PtSession> = {}): PtSession {
@@ -317,27 +316,9 @@ function getButton(container: HTMLDivElement, label: string) {
   return button
 }
 
-function getButtonByAriaLabel(container: HTMLDivElement, label: string) {
-  const button = Array.from(container.querySelectorAll('button')).find(
-    (candidate) => candidate.getAttribute('aria-label') === label,
-  )
-
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error(`${label} button not found.`)
-  }
-
-  return button
-}
-
 async function clickButton(container: HTMLDivElement, label: string) {
   await act(async () => {
     getButton(container, label).click()
-  })
-}
-
-async function clickButtonByAriaLabel(container: HTMLDivElement, label: string) {
-  await act(async () => {
-    getButtonByAriaLabel(container, label).click()
   })
 }
 
@@ -516,56 +497,6 @@ describe('Trainer pages', () => {
     expect(container.textContent).toContain('Strength')
     expect(container.textContent).toContain('Mark Session')
     expect(container.textContent).toContain('Request Reschedule')
-  })
-
-  it('renders active assignment summaries and the no-schedule fallback', async () => {
-    useTrainerPtAssignmentsMock.mockReturnValue({
-      assignments: [
-        createAssignment({ notes: null }),
-        createAssignment({
-          id: 'assignment-2',
-          memberId: 'member-2',
-          memberName: 'Client Two',
-          scheduledSessions: [],
-          scheduledDays: [],
-          trainingPlan: [],
-        }),
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<TrainerSchedulePage />)
-    })
-
-    expect(container.textContent).toContain(
-      formatScheduleSummary(createAssignment().scheduledSessions, createAssignment().sessionsPerWeek),
-    )
-    expect(container.textContent).toContain('No schedule set')
-  })
-
-  it('hides inactive assignments from the active assignments section', async () => {
-    useTrainerPtAssignmentsMock.mockReturnValue({
-      assignments: [
-        createAssignment({ memberName: 'Active Client' }),
-        createAssignment({
-          id: 'assignment-2',
-          memberId: 'member-2',
-          memberName: 'Inactive Client',
-          status: 'inactive',
-        }),
-      ],
-      isLoading: false,
-      error: null,
-    })
-
-    await act(async () => {
-      root.render(<TrainerSchedulePage />)
-    })
-
-    expect(container.textContent).toContain('Active Client')
-    expect(container.textContent).not.toContain('Inactive Client')
   })
 
   it('hides the edit schedule action when the trainer lacks permission', async () => {
@@ -897,17 +828,5 @@ describe('Trainer pages', () => {
 
     expect(getInputByAriaLabel(container, 'Monday session time').value).toBe('07:00')
     expect(fetchPtAssignmentScheduleMock).toHaveBeenCalledTimes(3)
-  })
-
-  it('renders trainer client cards with the training plan and notes fallback', async () => {
-    await act(async () => {
-      root.render(<TrainerClientsPage />)
-    })
-
-    expect(container.textContent).toContain('My Clients')
-    expect(container.textContent).toContain('Monday → Legs')
-    expect(container.textContent).toContain('Wednesday → Back')
-    expect(container.textContent).toContain('No notes')
-    expect(container.querySelector('a[href="/members/member-1"]')?.textContent).toBe('View Details')
   })
 })

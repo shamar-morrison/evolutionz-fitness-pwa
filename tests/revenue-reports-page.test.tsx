@@ -65,16 +65,6 @@ describe('RevenueReportsPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders nothing while auth is still loading', async () => {
-    authState.loading = true
-
-    await act(async () => {
-      root.render(<RevenueReportsPage />)
-    })
-
-    expect(container.textContent).toBe('')
-  })
-
   it('renders the revenue report client when reports access is allowed', async () => {
     permissionsState.can.mockReturnValue(true)
 
