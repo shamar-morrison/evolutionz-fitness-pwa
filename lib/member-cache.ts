@@ -1,5 +1,6 @@
-import { isCancelledError, type QueryClient } from '@tanstack/react-query'
+import { isCancelledError, onlineManager, type QueryClient } from '@tanstack/react-query'
 import { fetchMember } from '@/lib/members'
+import { MEMBERS_LIST_STALE_MS } from '@/lib/query-cache-times'
 import { queryKeys } from '@/lib/query-keys'
 import type { Member } from '@/types'
 
@@ -25,16 +26,31 @@ function invalidateMemberSummaries(
 }
 
 /**
- * Edits the saved members list in place. Reloads it instead when it is already out of date, or when
- * a request that may have started before the change would overwrite the edit with old data.
+ * Returns the saved members list, unless it needs a full reload: it is out of date, or a request that
+ * may have started before the change would overwrite the edit with old data.
  */
+function getEditableMembersList(queryClient: QueryClient) {
+  const list = queryClient.getQueryState<Member[]>(queryKeys.members.all)
+
+  if (
+    !list?.data ||
+    list.isInvalidated ||
+    list.fetchStatus !== 'idle' ||
+    Date.now() - list.dataUpdatedAt >= MEMBERS_LIST_STALE_MS
+  ) {
+    return null
+  }
+
+  return { members: list.data, updatedAt: list.dataUpdatedAt }
+}
+
+/** Edits the saved members list in place, or reloads it when that is not possible. */
 async function editMembersList(
   queryClient: QueryClient,
   edit: (members: Member[]) => Member[] | null,
 ) {
-  const list = queryClient.getQueryState<Member[]>(queryKeys.members.all)
-  const editedMembers =
-    list?.data && !list.isInvalidated && list.fetchStatus === 'idle' ? edit(list.data) : null
+  const list = getEditableMembersList(queryClient)
+  const editedMembers = list && edit(list.members)
 
   if (!list || !editedMembers) {
     await invalidateMembersList(queryClient)
@@ -43,14 +59,18 @@ async function editMembersList(
 
   queryClient.setQueryData<Member[]>(queryKeys.members.all, editedMembers, {
     // Keeps the list's real age, so frequent edits cannot hide changes made by other staff.
-    updatedAt: list.dataUpdatedAt,
+    updatedAt: list.updatedAt,
   })
 }
 
 async function refreshMemberRow(queryClient: QueryClient, memberId: string, isNew: boolean) {
   const detailKey = queryKeys.members.detail(memberId)
 
-  if (!queryClient.getQueryData(queryKeys.members.all)) {
+  // A request sent before the change could still answer with the old details.
+  await queryClient.cancelQueries({ queryKey: detailKey, exact: true })
+
+  // Offline, fetchQuery would wait for the connection and hold up whoever is waiting on this refresh.
+  if (!getEditableMembersList(queryClient) || !onlineManager.isOnline()) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: detailKey }),
       invalidateMembersList(queryClient),
@@ -61,8 +81,6 @@ async function refreshMemberRow(queryClient: QueryClient, memberId: string, isNe
   let member: Member
 
   try {
-    // A request sent before the change could still answer with the old details.
-    await queryClient.cancelQueries({ queryKey: detailKey, exact: true })
     member = await queryClient.fetchQuery({
       queryKey: detailKey,
       queryFn: () => fetchMember(memberId),
@@ -117,6 +135,9 @@ export async function refreshNewMember(queryClient: QueryClient, memberId: strin
 
 /** Call after deleting one member. Removes the row instead of reloading the full list. */
 export async function removeDeletedMember(queryClient: QueryClient, memberId: string) {
+  // A refresh that is still loading this member would add the row back.
+  await queryClient.cancelQueries({ queryKey: queryKeys.members.detail(memberId), exact: true })
+
   await Promise.all([
     editMembersList(queryClient, (members) => members.filter(({ id }) => id !== memberId)),
     invalidateMemberSummaries(queryClient, { cardsChanged: true }),

@@ -1,4 +1,4 @@
-import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { fetchMemberMock } = vi.hoisted(() => ({ fetchMemberMock: vi.fn() }))
@@ -32,14 +32,18 @@ describe('member cache', () => {
   beforeEach(() => {
     // The same defaults as the app, where saved data never expires unless a query says so.
     queryClient = new QueryClient({
-      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+      defaultOptions: { queries: { staleTime: Infinity, refetchOnReconnect: false, retry: false } },
     })
+    // As the app's provider does, so that paused requests resume when the connection returns.
+    queryClient.mount()
     fetchMemberMock.mockReset()
   })
 
   afterEach(() => {
+    onlineManager.setOnline(true)
     unsubscribes.splice(0).forEach((unsubscribe) => unsubscribe())
     queryClient.clear()
+    queryClient.unmount()
   })
 
   function saveList(members = [createMember('a'), createMember('b'), createMember('c')]) {
@@ -99,6 +103,44 @@ describe('member cache', () => {
     await refreshChangedMember(queryClient, 'b')
 
     expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true)
+  })
+
+  it('reloads an open list in full once it is older than ten minutes', async () => {
+    const fetchList = vi.fn().mockResolvedValue([createMember('new'), createMember('a', 'Edited')])
+    queryClient.setQueryData(LIST_KEY, [createMember('a')], {
+      updatedAt: Date.now() - 11 * 60 * 1000,
+    })
+    showOnScreen(LIST_KEY, fetchList)
+    fetchMemberMock.mockResolvedValue(createMember('new'))
+
+    await refreshNewMember(queryClient, 'new')
+
+    expect(fetchList).toHaveBeenCalledTimes(1)
+    expect(readList()?.map(({ name }) => name)).toEqual(['new', 'Edited'])
+  })
+
+  it('does not wait for the connection to return, then catches up when it does', async () => {
+    saveList()
+    queryClient.setQueryData(queryKeys.members.detail('b'), createMember('b'))
+    showOnScreen(queryKeys.members.detail('b'), () => fetchMemberMock('b'))
+    fetchMemberMock.mockResolvedValue(createMember('b', 'New name'))
+    onlineManager.setOnline(false)
+
+    const outcome = await Promise.race([
+      refreshChangedMember(queryClient, 'b').then(() => 'finished'),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 100)),
+    ])
+
+    expect(outcome).toBe('finished')
+    expect(fetchMemberMock).not.toHaveBeenCalled()
+    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true)
+
+    onlineManager.setOnline(true)
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.members.detail('b'))).toMatchObject({
+        name: 'New name',
+      }),
+    )
   })
 
   it('restarts a list reload that began before the change', async () => {
@@ -185,6 +227,26 @@ describe('member cache', () => {
 
     expect(readList()?.map(({ id }) => id)).toEqual(['a', 'c'])
     expect(fetchMemberMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['whose details are not saved', false],
+    ['whose details are already saved', true],
+  ])('does not bring back a deleted member %s when a refresh ends late', async (_case, isSaved) => {
+    const lateRequest = createDeferred<Member>()
+    saveList()
+    if (isSaved) {
+      queryClient.setQueryData(queryKeys.members.detail('new'), createMember('new'))
+    }
+    fetchMemberMock.mockReturnValue(lateRequest.promise)
+
+    const refresh = refreshNewMember(queryClient, 'new')
+    await vi.waitFor(() => expect(fetchMemberMock).toHaveBeenCalledTimes(1))
+    await removeDeletedMember(queryClient, 'new')
+    lateRequest.resolve(createMember('new'))
+    await refresh
+
+    expect(readList()?.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
   })
 
   it('marks lists built from members out of date, and cards only when they changed', async () => {
